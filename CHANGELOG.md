@@ -1,6 +1,13 @@
 v.2.13.0
 ========
 
+* Fix: ``MEstimateEncoder``, ``WOEEncoder``, ``JamesSteinEncoder`` and ``GLMMEncoder``
+  with ``randomized=True`` and an integer ``random_state`` now draw separate
+  training noise for each encoded column. The generator was re-seeded for every
+  column, so all columns were scaled by the same noise vector. The first column
+  keeps its previous values; ``LeaveOneOutEncoder`` and ``CatBoostEncoder``
+  already behaved this way.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).
