@@ -1,6 +1,13 @@
 Unreleased
 ==========
 
+* Fix: ``MEstimateEncoder``, ``WOEEncoder``, ``JamesSteinEncoder`` and ``GLMMEncoder``
+  with ``randomized=True`` and an integer ``random_state`` now draw separate
+  training noise for each encoded column. The generator was re-seeded for every
+  column, so all columns were scaled by the same noise vector. The first column
+  keeps its previous values; ``LeaveOneOutEncoder`` and ``CatBoostEncoder``
+  already behaved this way.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
