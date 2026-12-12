@@ -488,6 +488,33 @@ class TestTargetEncoder(TestCase):
                 cols=['postcode'],
             )
 
+    def test_hierarchy_columnwise_column_name_is_prefix_of_another(self):
+        """Test that HIER_zip_code_* columns are not read as levels of the column zip."""
+        X = pd.DataFrame(
+            {
+                'zip': ['07666', '07666', '07601', '07601', '10001', '10001'],
+                'zip_code': ['A1', 'A2', 'B1', 'B2', 'C1', 'C1'],
+            }
+        )
+        y = pd.Series([1, 0, 1, 1, 0, 0])
+        hierarchy = pd.DataFrame(
+            {
+                'HIER_zip_1': ['07', '07', '07', '07', '10', '10'],
+                'HIER_zip_code_1': ['A', 'A', 'B', 'B', 'C', 'C'],
+            }
+        )
+        enc = encoders.TargetEncoder(
+            smoothing=1, min_samples_leaf=1, hierarchy=hierarchy, cols=['zip', 'zip_code']
+        ).fit(X, y)
+        self.assertEqual(enc.hierarchy_depth, {'zip': 1, 'zip_code': 1})
+
+        result = enc.transform(X)
+        for col in ['zip', 'zip_code']:
+            single = encoders.TargetEncoder(
+                smoothing=1, min_samples_leaf=1, hierarchy=hierarchy[[f'HIER_{col}_1']], cols=[col]
+            ).fit(X[[col]], y)
+            np.testing.assert_allclose(result[col], single.transform(X[[col]])[col])
+
     def test_hierarchy_mapping_no_cols(self):
         """Test that an error is raised when the hierarchy is given but no columns to encode."""
         hierarchical_map = {'Compass': {'N': ('N', 'NE'), 'S': ('S', 'SE'), 'W': 'W'}}

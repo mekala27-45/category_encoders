@@ -1,6 +1,12 @@
 v.2.13.0
 ========
 
+* Fix: ``TargetEncoder`` with a DataFrame ``hierarchy`` now matches the full
+  ``HIER_<column>_<level>`` name when it counts the levels of each column. A column
+  whose name is a prefix of another encoded column (such as ``zip`` and
+  ``zip_code``) picked up the other column's hierarchy and raised
+  ``ValueError: invalid literal for int()`` during construction and fitting.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).
