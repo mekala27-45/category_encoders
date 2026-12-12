@@ -268,6 +268,12 @@ class RankHotEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         X = util.convert_input(X_in, columns=self.feature_names_out_, deep=True)
         cols = X.columns.tolist()
 
+        if self.drop_invariant and self.invariant_cols:
+            raise ValueError(
+                f'Unexpected input dimension {X.shape[1]}, the attribute drop_invariant '
+                'should be False when calling inverse_transform'
+            )
+
         for switch, ordinal_mapping in zip(
             self.mapping, self.ordinal_encoder.category_mapping, strict=False
         ):

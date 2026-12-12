@@ -7,6 +7,11 @@ Unreleased
 v.2.13.0
 ========
 
+* Fix: ``RankHotEncoder.inverse_transform`` raises a clear ``ValueError`` when
+  ``drop_invariant=True`` dropped columns during fitting, matching
+  ``OneHotEncoder`` and ``BaseNEncoder`` (GH #190). It previously failed with
+  ``KeyError: "['col_1'] not in index"``.
+
 * Fix: ``LeaveOneOutEncoder`` and ``CatBoostEncoder`` encode ``None`` and ``pd.NA``
   in an object column with the statistics of the missing category learned at fit
   time when the fitted labels are numeric. ``transform`` returned NaN for these
