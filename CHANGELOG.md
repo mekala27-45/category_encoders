@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``TargetEncoder`` with a DataFrame ``hierarchy`` now matches the full
+  ``HIER_<column>_<level>`` name when it counts the levels of each column. A column
+  whose name is a prefix of another encoded column (such as ``zip`` and
+  ``zip_code``) picked up the other column's hierarchy and raised
+  ``ValueError: invalid literal for int()`` during construction and fitting.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import numpy as np
@@ -369,10 +370,11 @@ class TargetEncoder( util.SupervisedTransformerMixin,util.BaseEncoder):
             inverted_hierarchy = self.hierarchy
             hierarchy_depth = {}
             for col in self.cols:
-                HIER_cols = inverted_hierarchy.columns[
-                    inverted_hierarchy.columns.str.startswith(f'HIER_{col}')
-                ].tolist()
-                HIER_levels = [int(i.replace(f'HIER_{col}_', '')) for i in HIER_cols]
+                # Match the full column name: a prefix check would also read the levels
+                # of a column such as `zip_code` (HIER_zip_code_1) as levels of `zip`.
+                level_pattern = re.compile(rf'HIER_{re.escape(str(col))}_(\d+)')
+                level_matches = map(level_pattern.fullmatch, inverted_hierarchy.columns.astype(str))
+                HIER_levels = [int(match.group(1)) for match in level_matches if match]
                 if np.array_equal(sorted(HIER_levels), np.arange(1, max(HIER_levels) + 1)):
                     hierarchy_depth[col] = max(HIER_levels)
                 else:
