@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``TargetEncoder`` with a dict ``hierarchy`` now works when the column
+  names are not strings, for example numpy input with ``cols=[0]``. Fitting
+  previously failed with ``KeyError: '0'``, and an invalid hierarchy with a
+  non string key raised ``TypeError`` instead of ``ValueError``.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
