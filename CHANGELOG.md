@@ -1,6 +1,11 @@
 v.2.13.0
 ========
 
+* Fix: ``RankHotEncoder.inverse_transform`` raises a clear ``ValueError`` when
+  ``drop_invariant=True`` dropped columns during fitting, matching
+  ``OneHotEncoder`` and ``BaseNEncoder`` (GH #190). It previously failed with
+  ``KeyError: "['col_1'] not in index"``.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).

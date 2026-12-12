@@ -94,6 +94,27 @@ class TestRankHotEncoder(TestCase):
         self.assertFalse(any(c.startswith('invariant') for c in enc.feature_names_out_))
         self.assertTrue(any(c.startswith('invariant') for c in enc.invariant_cols))
 
+    def test_inverse_transform_drop_invariant_raises_value_error(self):
+        """inverse_transform raises a clear ValueError when columns were dropped."""
+        train = pd.DataFrame({'city': ['chicago', 'st louis', 'chicago']})
+        enc = encoders.RankHotEncoder(drop_invariant=True)
+        out = enc.fit_transform(train)
+        self.assertListEqual(enc.invariant_cols, ['city_1'])
+        with self.assertRaisesRegex(
+            ValueError,
+            r'^Unexpected input dimension 1, the attribute drop_invariant should '
+            r'be False when calling inverse_transform$',
+        ):
+            enc.inverse_transform(out)
+
+    def test_inverse_transform_drop_invariant_without_invariant_columns(self):
+        """inverse_transform still works when drop_invariant dropped nothing."""
+        train = pd.DataFrame({'city': ['chicago', 'st louis', np.nan]})
+        enc = encoders.RankHotEncoder(drop_invariant=True, handle_missing='ignore')
+        out = enc.fit_transform(train)
+        self.assertListEqual(enc.invariant_cols, [])
+        th.verify_inverse_transform(train, enc.inverse_transform(out))
+
     def test_categorical_naming(self):
         """Test that the categorical names are used in the output."""
         train = pd.DataFrame({'city': ['chicago', 'st louis']})
