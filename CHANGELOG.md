@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``SumEncoder``, ``HelmertEncoder``, ``BackwardDifferenceEncoder`` and
+  ``PolynomialEncoder`` with ``handle_unknown='indicator'`` now keep the unknown
+  indicator column when a column has only one category at fit time. The column
+  was dropped, so unknown values were encoded the same as the known category.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.

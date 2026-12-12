@@ -152,11 +152,13 @@ class BaseContrastEncoder(util.UnsupervisedTransformerMixin, util.BaseEncoder):
 
         values_to_encode = values.to_numpy()
 
-        if len(values) < 2:
-            return pd.DataFrame(index=values_to_encode)
-
+        # Add the unknown level before the size check, so that a column with a
+        # single fitted level still gets its unknown indicator column.
         if handle_unknown == 'indicator':
             values_to_encode = util.append_unknown_sentinel(values_to_encode)
+
+        if len(values_to_encode) < 2:
+            return pd.DataFrame(index=values_to_encode)
 
         contrast_matrix = self.get_contrast_matrix(values_to_encode)
         df = pd.DataFrame(
