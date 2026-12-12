@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``RankHotEncoder.inverse_transform`` raises a clear ``ValueError`` when
+  ``drop_invariant=True`` dropped columns during fitting, matching
+  ``OneHotEncoder`` and ``BaseNEncoder`` (GH #190). It previously failed with
+  ``KeyError: "['col_1'] not in index"``.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
