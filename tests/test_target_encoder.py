@@ -232,6 +232,27 @@ class TestTargetEncoder(TestCase):
         self.assertAlmostEqual(0.4605, values[7], delta=1e-4)
         self.assertAlmostEqual(0.4033, values[11], delta=1e-4)
 
+    def test_hierarchical_smoothing_non_string_column_names(self):
+        """Test that a hierarchy dict works when the column names are not strings."""
+        X = self.hierarchical_cat_example[['Compass']].to_numpy()
+        y = self.hierarchical_cat_example['target'].to_numpy()
+        hierarchical_map = {0: self.hierarchical_map['Compass']}
+        enc = encoders.TargetEncoder(
+            smoothing=2, min_samples_leaf=2, hierarchy=hierarchical_map, cols=[0]
+        )
+        values = enc.fit_transform(X, y)[0].array
+        self.assertAlmostEqual(0.6226, values[0], delta=1e-4)
+        self.assertAlmostEqual(0.9038, values[2], delta=1e-4)
+        self.assertAlmostEqual(0.1766, values[5], delta=1e-4)
+        self.assertAlmostEqual(0.4605, values[7], delta=1e-4)
+        self.assertAlmostEqual(0.4033, values[11], delta=1e-4)
+
+    def test_hierarchy_error_non_string_key(self):
+        """Test that an invalid hierarchy with a non string key raises a ValueError."""
+        hierarchical_map = {0: {'Flower': {'Rose': ('Pink', 'Yellow', 'Red')}, 'Tree': 'Ash'}}
+        with self.assertRaisesRegex(ValueError, 'different levels for key "0"'):
+            encoders.TargetEncoder(hierarchy=hierarchical_map, cols=[0])
+
     def test_hierarchical_smoothing_multi(self):
         """Test that the encoder works with multiple columns."""
         enc = encoders.TargetEncoder(

@@ -1,6 +1,11 @@
 v.2.13.0
 ========
 
+* Fix: ``TargetEncoder`` with a dict ``hierarchy`` now works when the column
+  names are not strings, for example numpy input with ``cols=[0]``. Fitting
+  previously failed with ``KeyError: '0'``, and an invalid hierarchy with a
+  non string key raised ``TypeError`` instead of ``ValueError``.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).
