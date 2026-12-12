@@ -643,6 +643,26 @@ class TestEncoders(TestCase):
                     expected = np.array(enc.transform(X).columns)
                 assert_array_equal(obtained, expected)
 
+    def test_drop_invariant_refit_matches_fresh_fit(self):
+        """Refitting with drop_invariant=True gives the same result as a fresh fit."""
+        X_inv = pd.DataFrame({'a': ['x', 'y', 'z', 'x', 'y', 'z'], 'k': ['c'] * 6})
+        y_inv = pd.Series([1, 0, 1, 0, 1, 1])
+        X_var = pd.DataFrame({'a': ['x', 'y', 'z', 'x', 'y', 'z'], 'k': ['c', 'd'] * 3})
+        for encoder_name in encoders.__all__:
+            for X_refit in (X_inv, X_var):
+                with self.subTest(encoder_name=encoder_name, k_varies=X_refit is X_var):
+                    fresh = getattr(encoders, encoder_name)(drop_invariant=True)
+                    fresh.fit(X_refit, y_inv)
+                    expected = fresh.transform(X_refit)
+
+                    enc = getattr(encoders, encoder_name)(drop_invariant=True)
+                    enc.fit(X_inv, y_inv)
+                    enc.fit(X_refit, y_inv)
+                    obtained = enc.transform(X_refit)
+
+                    pd.testing.assert_frame_equal(obtained, expected)
+                    assert_array_equal(enc.get_feature_names_out(), expected.columns)
+
     def test_get_feature_names_out_not_set(self):
         """Test if get_feature_names_out() raises an error if the encoder is not fitted."""
         for encoder_name in encoders.__all__:

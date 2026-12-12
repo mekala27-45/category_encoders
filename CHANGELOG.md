@@ -1,6 +1,11 @@
 v.2.13.0
 ========
 
+* Fix: encoders fitted again with ``drop_invariant=True`` now find the invariant
+  columns of the new data. The columns found by the previous fit were dropped
+  before the check ran, so a second fit kept them in ``transform`` output while
+  ``get_feature_names_out`` left them out, and a third fit dropped them again.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).
