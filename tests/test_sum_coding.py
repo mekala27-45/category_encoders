@@ -112,3 +112,27 @@ class TestSumEncoder(TestCase):
             result = encoder.transform(test)
             expected = [a_encoding, b_encoding, [0, 0]]
             self.assertEqual(result.to_numpy().tolist(), expected)
+
+    def test_handle_unknown_is_indicator_with_single_level(self):
+        """Test that a column with one fitted level keeps its unknown indicator column."""
+        train = pd.DataFrame({'col': ['A', 'A', 'A']})
+        test = pd.DataFrame({'col': ['A', 'B', np.nan]})
+
+        encoder = encoders.SumEncoder(handle_unknown='indicator', handle_missing='value')
+        encoder.fit(train)
+        result = encoder.transform(test)
+
+        self.assertListEqual(list(encoder.get_feature_names_out()), ['col_0'])
+        self.assertListEqual(result.to_numpy().tolist(), [[1.0], [-1.0], [0.0]])
+
+        for encoder_class in [
+            encoders.BackwardDifferenceEncoder,
+            encoders.HelmertEncoder,
+            encoders.PolynomialEncoder,
+        ]:
+            with self.subTest(encoder=encoder_class.__name__):
+                encoder = encoder_class(handle_unknown='indicator', handle_missing='value')
+                result = encoder.fit(train).transform(test).to_numpy()
+                self.assertEqual(result.shape, (3, 1))
+                self.assertNotEqual(result[0, 0], result[1, 0])
+                self.assertEqual(result[2, 0], 0.0)

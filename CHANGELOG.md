@@ -1,6 +1,11 @@
 v.2.13.0
 ========
 
+* Fix: ``SumEncoder``, ``HelmertEncoder``, ``BackwardDifferenceEncoder`` and
+  ``PolynomialEncoder`` with ``handle_unknown='indicator'`` now keep the unknown
+  indicator column when a column has only one category at fit time. The column
+  was dropped, so unknown values were encoded the same as the known category.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).
