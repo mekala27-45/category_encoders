@@ -246,6 +246,19 @@ class TestMinGroupSizeBase(TestCase):
 
         self.assertEqual({'B', 'C', 'D'}, set(enc.min_group_lumping_['cat']))
 
+    def test_float_threshold_keeps_groups_exactly_at_the_fraction(self):
+        """A group whose share of rows equals the float threshold is not lumped.
+
+        0.07 * 100 evaluates to 7.000000000000001, which used to lump the two
+        groups of exactly 7 rows.
+        """
+        X = pd.DataFrame({'cat': ['A'] * 7 + ['B'] * 7 + ['C'] * 86})
+        y = pd.Series([0, 1] * 50)
+
+        enc = encoders.TargetEncoder(min_group_size=0.07).fit(X, y)
+
+        self.assertEqual({}, enc.min_group_lumping_)
+
     def test_parameters_survive_clone(self):
         """The new parameters round-trip through get_params / clone."""
         enc = encoders.TargetEncoder(min_group_size=4, min_group_name='dave')

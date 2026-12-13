@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: a float ``min_group_size`` keeps groups whose share of the rows equals
+  the fraction exactly. The threshold was computed as ``min_group_size * n_rows``,
+  and floating point error (``0.07 * 100 == 7.000000000000001``) lumped a group of
+  exactly 7 rows in ``CountEncoder`` with ``normalize=False`` and in the
+  base-level lumping of the other encoders, while ``normalize=True`` kept it.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
