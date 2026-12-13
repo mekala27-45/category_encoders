@@ -64,6 +64,8 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         rate is roughly ``1 / n_components``; prefer larger values for
         high-cardinality features. See `Feature hashing on Wikipedia
         <https://en.wikipedia.org/wiki/Feature_hashing>`_.
+        The buckets are named ``col_0``, ``col_1`` and so on. A name that is
+        already taken by a passthrough column gets a '#' suffix.
     process_creation_method: string
         either "fork", "spawn" or "forkserver" (availability depends on your
         platform). See https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods
@@ -384,10 +386,12 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         if cols is None:
             cols = X.columns
 
-        new_cols = [f'col_{d}' for d in range(N)]
-
         X_cat = X.loc[:, cols]
         X_num = X.loc[:, [x for x in X.columns if x not in cols]]
+
+        # a passthrough column may already be called col_<d>: suffix the bucket instead
+        used_names = set(X_num.columns)
+        new_cols = [util.get_unique_column_name(f'col_{d}', used_names) for d in range(N)]
 
         if self.max_process == 1:
             X_cat = self.hashing_trick_with_np_no_parallel(X_cat, N, hashing_method)

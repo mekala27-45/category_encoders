@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``HashingEncoder`` no longer gives a hash bucket the same name as a
+  passthrough column such as ``col_0``. The bucket gets a ``#`` suffix, so the
+  output has no duplicate labels and ``drop_invariant=True`` no longer fails.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
