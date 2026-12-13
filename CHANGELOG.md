@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``CountEncoder`` with an integer ``handle_unknown`` and
+  ``handle_missing='return_nan'`` keeps missing values as NaN. The integer was
+  used to fill every NaN after the count lookup, so missing values were returned
+  as the unknown fill value instead of NaN.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
