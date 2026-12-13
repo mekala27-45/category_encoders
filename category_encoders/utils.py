@@ -376,6 +376,28 @@ def get_docstring_output_shape(in_out_relation: EncodingRelation) -> str:
         return 'M features (M can be anything)'
 
 
+def resolve_min_group_threshold(min_group_size: int | float, n_rows: int) -> int | float:
+    """Turn a fractional `min_group_size` into an absolute group size.
+
+    A float is a fraction of the number of rows: a group is kept when its share
+    of the rows, ``count / n_rows``, is at least `min_group_size`. The returned
+    integer is the smallest count with that share, so comparing counts against it
+    agrees with comparing shares against the fraction. Multiplying the fraction by
+    the row count instead is not exact: ``0.07 * 100`` is ``7.000000000000001``,
+    which would lump a group of exactly 7 rows.
+
+    Ints (absolute sizes) are returned unchanged.
+    """
+    if not isinstance(min_group_size, float) or n_rows <= 0:
+        return min_group_size
+    threshold = max(int(np.ceil(min_group_size * n_rows)), 0)
+    while threshold > 0 and (threshold - 1) / n_rows >= min_group_size:
+        threshold -= 1
+    while threshold / n_rows < min_group_size:
+        threshold += 1
+    return threshold
+
+
 def build_min_group_map(
     group_sizes: pd.Series,
     min_group_size: int | float,
@@ -1014,9 +1036,7 @@ class BaseEncoder(BaseEstimator):
             self.combine_min_nan_groups if self.combine_min_nan_groups is not None else True
         )
         # int is an absolute group size, a float a fraction of the number of rows
-        threshold = self.min_group_size
-        if isinstance(threshold, float):
-            threshold = threshold * len(X)
+        threshold = resolve_min_group_threshold(self.min_group_size, len(X))
 
         lumping = {}
         for col in self.cols:

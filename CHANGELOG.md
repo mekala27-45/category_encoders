@@ -7,6 +7,12 @@ Unreleased
 v.2.13.0
 ========
 
+* Fix: a float ``min_group_size`` keeps groups whose share of the rows equals
+  the fraction exactly. The threshold was computed as ``min_group_size * n_rows``,
+  and floating point error (``0.07 * 100 == 7.000000000000001``) lumped a group of
+  exactly 7 rows in ``CountEncoder`` with ``normalize=False`` and in the
+  base-level lumping of the other encoders, while ``normalize=True`` kept it.
+
 * Fix: ``LeaveOneOutEncoder`` and ``CatBoostEncoder`` encode ``None`` and ``pd.NA``
   in an object column with the statistics of the missing category learned at fit
   time when the fitted labels are numeric. ``transform`` returned NaN for these
