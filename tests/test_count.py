@@ -429,3 +429,20 @@ class TestCountEncoder(TestCase):
 
         # For 'na_categorical' (normalize=True): float should stay as-is (already a proportion)
         self.assertEqual(enc._min_group_size['na_categorical'], 0.30)
+
+    def test_float_min_group_size_keeps_groups_exactly_at_the_fraction(self):
+        """A group whose share of rows equals a float min_group_size is kept.
+
+        0.07 * 100 evaluates to 7.000000000000001, so a group of exactly 7 rows
+        (7 % of the data) was lumped with normalize=False but kept with
+        normalize=True.
+        """
+        df = pd.DataFrame({'col': ['A'] * 7 + ['B'] * 7 + ['C'] * 86})
+
+        for normalize in (False, True):
+            with self.subTest(normalize=normalize):
+                enc = encoders.CountEncoder(min_group_size=0.07, normalize=normalize)
+                enc.fit(df)
+
+                self.assertEqual({}, enc._min_group_categories)
+                self.assertEqual({'A', 'B', 'C'}, set(enc.mapping['col'].index))

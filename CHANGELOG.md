@@ -1,6 +1,12 @@
 v.2.13.0
 ========
 
+* Fix: a float ``min_group_size`` keeps groups whose share of the rows equals
+  the fraction exactly. The threshold was computed as ``min_group_size * n_rows``,
+  and floating point error (``0.07 * 100 == 7.000000000000001``) lumped a group of
+  exactly 7 rows in ``CountEncoder`` with ``normalize=False`` and in the
+  base-level lumping of the other encoders, while ``normalize=True`` kept it.
+
 * Fix: ``MultiHotEncoder`` now reserves passthrough column names during fitting
   and appends ``#`` suffixes in both naming modes to avoid generating duplicate
   column labels or failing with ``drop_invariant=True`` (#586).

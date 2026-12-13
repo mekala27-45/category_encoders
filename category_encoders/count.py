@@ -70,8 +70,8 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         min_group_size: int, float or dict of {column : option, ...}.
             the minimal count threshold of a group needed to ensure it is not
             combined into a "leftovers" group. Default value is 0.01.
-            If float in the range (0, 1),
-            `min_group_size` is calculated as int(X.shape[0] * min_group_size).
+            If float in the range (0, 1), it is a fraction of the rows: a group
+            is kept when its share of the rows is at least `min_group_size`.
             Note: This value may change type based on the `normalize` variable. If True
             this will become a float. If False, it will be an int.
         min_group_name: None, str or dict of {column : option, ...}.
@@ -225,7 +225,9 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             if self._normalize[col] and isinstance(self._min_group_size[col], int):
                 self._min_group_size[col] = self._min_group_size[col] / X.shape[0]
             elif not self._normalize[col] and isinstance(self._min_group_size[col], float):
-                self._min_group_size[col] = self._min_group_size[col] * X.shape[0]
+                self._min_group_size[col] = util.resolve_min_group_threshold(
+                    self._min_group_size[col], X.shape[0]
+                )
 
             self.mapping[col], lumping_map = util.build_min_group_map(
                 mapper,
