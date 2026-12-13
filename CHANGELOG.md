@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``CountEncoder`` with an integer ``handle_unknown`` and
+  ``handle_missing='return_nan'`` keeps missing values as NaN. The integer was
+  used to fill every NaN after the count lookup, so missing values were returned
+  as the unknown fill value instead of NaN.
+
 * Fix: ``NestedCVWrapper.fit_transform`` now supports encoders with
   ``return_df=False``, preserving input row order for NumPy output.
 
