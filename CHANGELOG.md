@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``HashingEncoder`` no longer gives a hash bucket the same name as a
+  passthrough column such as ``col_0``. The bucket gets a ``#`` suffix, so the
+  output has no duplicate labels and ``drop_invariant=True`` no longer fails.
+
 * Fix: ``NestedCVWrapper.fit_transform`` now supports encoders with
   ``return_df=False``, preserving input row order for NumPy output.
 

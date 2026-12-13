@@ -310,3 +310,25 @@ def test_parallel_matches_serial_output():
     parallel = encoders.HashingEncoder(max_process=2).fit_transform(X)
     serial = encoders.HashingEncoder(max_process=1).fit_transform(X)
     assert_frame_equal(parallel, serial)
+
+
+def test_hashed_names_do_not_collide_with_passthrough_columns():
+    """A passthrough column named like a hash bucket keeps its own values."""
+    X = pd.DataFrame({'a': ['x', 'y', 'z'], 'col_0': [10, 20, 30]})
+    enc = encoders.HashingEncoder(cols=['a'], n_components=2, max_process=1)
+    out = enc.fit_transform(X)
+
+    assert list(out.columns) == ['col_0#', 'col_1', 'col_0']
+    assert list(enc.get_feature_names_out()) == list(out.columns)
+    assert out['col_0'].tolist() == [10, 20, 30]
+    assert (out[['col_0#', 'col_1']].sum(axis=1) == 1).all()
+
+
+def test_drop_invariant_with_passthrough_named_like_a_bucket():
+    """Invariant buckets are dropped without touching the passthrough column."""
+    X = pd.DataFrame({'a': ['x', 'x', 'x'], 'col_0': [10, 20, 30]})
+    enc = encoders.HashingEncoder(cols=['a'], n_components=2, max_process=1, drop_invariant=True)
+    out = enc.fit_transform(X)
+
+    assert list(out.columns) == ['col_0']
+    assert out['col_0'].tolist() == [10, 20, 30]
