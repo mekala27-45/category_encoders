@@ -572,6 +572,36 @@ class TestTargetEncoder(TestCase):
         # Compare the results
         np.testing.assert_array_almost_equal(encoder_values, columntransformer_encoder_values, decimal=4)
 
+    def test_column_name_containing_hier_is_encoded(self):
+        """A column whose name contains HIER_ is encoded like any other column."""
+        values = ['a', 'b', 'a', 'b', 'c', 'c', 'a']
+        y = pd.Series([1, 0, 1, 1, 0, 1, 0])
+        expected = encoders.TargetEncoder().fit_transform(pd.DataFrame({'code': values}), y)
+        for name in ('PRODUCT_HIER_CODE', 'HIER_code_1'):
+            with self.subTest(name=name):
+                X = pd.DataFrame({name: values})
+                result = encoders.TargetEncoder().fit_transform(X, y)
+                np.testing.assert_allclose(result[name], expected['code'])
+
+    def test_column_name_containing_hier_next_to_hierarchy(self):
+        """A HIER_ named column is encoded next to a column that uses a hierarchy."""
+        X = pd.DataFrame(
+            {
+                'Compass': ['N', 'N', 'NE', 'NE', 'S', 'S', 'SE', 'SE'],
+                'REGION_HIER_ID': ['r1', 'r2', 'r1', 'r2', 'r1', 'r2', 'r1', 'r2'],
+            }
+        )
+        y = pd.Series([1, 0, 1, 1, 0, 1, 0, 0])
+        hierarchical_map = {'Compass': {'N': ('N', 'NE'), 'S': ('S', 'SE')}}
+        enc = encoders.TargetEncoder(
+            cols=['Compass', 'REGION_HIER_ID'], hierarchy=hierarchical_map
+        ).fit(X, y)
+        plain = encoders.TargetEncoder(cols=['REGION_HIER_ID']).fit(X[['REGION_HIER_ID']], y)
+        result = enc.transform(X)
+        np.testing.assert_allclose(
+            result['REGION_HIER_ID'], plain.transform(X[['REGION_HIER_ID']])['REGION_HIER_ID']
+        )
+
 
 class TestTargetEncoderParameterValidation(TestCase):
     """Invalid smoothing / min_samples_leaf values are rejected at fit time.

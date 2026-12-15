@@ -277,41 +277,38 @@ class TargetEncoder( util.SupervisedTransformerMixin,util.BaseEncoder):
 
         for switch in self.ordinal_encoder.category_mapping:
             col = switch.get('col')
-            if 'HIER_' not in str(col):
-                values = switch.get('mapping')
+            values = switch.get('mapping')
 
-                scalar = prior
-                if (isinstance(self.hierarchy, dict) and col in self.hierarchy) or (
-                    isinstance(self.hierarchy, pd.DataFrame)
-                ):
-                    for i in range(self.hierarchy_depth[col]):
-                        col_hier = 'HIER_' + str(col) + '_' + str(i + 1)
-                        col_hier_m1 = (
-                            col
-                            if i == self.hierarchy_depth[col] - 1
-                            else 'HIER_' + str(col) + '_' + str(i + 2)
-                        )
-                        if not X[col].equals(X[col_hier]) and len(X[col_hier].unique()) > 1:
-                            stats_hier = y.groupby(X[col_hier]).agg(['count', 'mean'])
-                            smoove_hier = self._weighting(stats_hier['count'])
-                            scalar_hier = (
-                                scalar * (1 - smoove_hier) + stats_hier['mean'] * smoove_hier
-                            )
-                            # key the parent prior by child ordinal code (codes need not follow
-                            # row order); a child seen under several parents in a columnwise
-                            # hierarchy gets the mean prior over its rows
-                            scalar = X[col_hier].map(scalar_hier).groupby(X[col_hier_m1]).mean()
+            scalar = prior
+            if (isinstance(self.hierarchy, dict) and col in self.hierarchy) or (
+                isinstance(self.hierarchy, pd.DataFrame)
+            ):
+                for i in range(self.hierarchy_depth[col]):
+                    col_hier = 'HIER_' + str(col) + '_' + str(i + 1)
+                    col_hier_m1 = (
+                        col
+                        if i == self.hierarchy_depth[col] - 1
+                        else 'HIER_' + str(col) + '_' + str(i + 2)
+                    )
+                    if not X[col].equals(X[col_hier]) and len(X[col_hier].unique()) > 1:
+                        stats_hier = y.groupby(X[col_hier]).agg(['count', 'mean'])
+                        smoove_hier = self._weighting(stats_hier['count'])
+                        scalar_hier = scalar * (1 - smoove_hier) + stats_hier['mean'] * smoove_hier
+                        # key the parent prior by child ordinal code (codes need not follow
+                        # row order); a child seen under several parents in a columnwise
+                        # hierarchy gets the mean prior over its rows
+                        scalar = X[col_hier].map(scalar_hier).groupby(X[col_hier_m1]).mean()
 
-                stats = y.groupby(X[col]).agg(['count', 'mean'])
-                smoove = self._weighting(stats['count'])
+            stats = y.groupby(X[col]).agg(['count', 'mean'])
+            smoove = self._weighting(stats['count'])
 
-                smoothing = scalar * (1 - smoove) + stats['mean'] * smoove
+            smoothing = scalar * (1 - smoove) + stats['mean'] * smoove
 
-                smoothing = util.finalize_encoding_mapping(
-                    smoothing, values, self.handle_unknown, self.handle_missing, prior
-                )
+            smoothing = util.finalize_encoding_mapping(
+                smoothing, values, self.handle_unknown, self.handle_missing, prior
+            )
 
-                mapping[col] = smoothing
+            mapping[col] = smoothing
 
         return mapping
 

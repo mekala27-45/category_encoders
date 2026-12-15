@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``TargetEncoder`` encodes columns whose names contain ``HIER_``, such
+  as ``PRODUCT_HIER_CODE``. Their mapping was skipped during fit, so ``fit``
+  raised ``KeyError`` for that column.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute
