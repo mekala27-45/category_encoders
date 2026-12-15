@@ -161,6 +161,22 @@ class TestCompositeCols(TestCase):
         result = composite.fit(X, y).transform(X, y)
         self.assertEqual(list(result.columns), ['region', 'product|color'])
 
+    def test_fit_does_not_mutate_callers_cols_list(self):
+        """Composite and component names are not appended to the list passed as cols."""
+        X, y = make_dataset()
+        for keep_components in (False, True):
+            cols = ['region']
+            encoders.TargetEncoder(
+                cols=cols,
+                composite_cols=[('product', 'color')],
+                keep_components=keep_components,
+            ).fit(X, y)
+            self.assertEqual(cols, ['region'])
+
+        # the same list can still be reused for another encoder
+        result = encoders.OneHotEncoder(cols=cols).fit_transform(X)
+        self.assertEqual(list(result.columns), ['product', 'color', 'region_1', 'region_2'])
+
     def test_default_composite_cols_is_parity(self):
         """Without composites the encoder behaves exactly as before."""
         X, y = make_dataset()

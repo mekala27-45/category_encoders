@@ -1271,6 +1271,8 @@ class BaseEncoder(BaseEstimator):
             self.composite_members_[name] = tuple(group)
 
         X = pd.concat([X, pd.DataFrame(composites, index=X.index)], axis=1)
+        # copy first: self.cols may still be the list the caller passed as cols
+        self.cols = list(self.cols)
         for name in composites:
             if name not in self.cols:
                 self.cols.append(name)

@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: supervised encoders fitted with ``composite_cols`` no longer append the
+  composite column names (and, with ``keep_components=True``, the member column
+  names) to the list the caller passed as ``cols``. The same list can now be
+  reused for another encoder.
+
 * Fix: ``BaseEncoder.fit`` resets ``self.invariant_cols`` before computing
   invariant columns on refit, so stale columns from a previous fit are no longer
   dropped or retained when ``drop_invariant`` changes.
