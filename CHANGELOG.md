@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``OneHotEncoder`` no longer fails with ``ValueError: cannot reindex on an
+  axis with duplicate labels`` when a dummy column name equals a passthrough
+  column name (e.g. ``color_1`` next to an encoded ``color``). Generated names
+  get a ``#`` suffix as needed in both ``use_cat_names`` modes, and passthrough
+  columns keep their labels.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

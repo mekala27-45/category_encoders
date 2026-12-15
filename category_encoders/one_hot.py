@@ -27,9 +27,9 @@ class OneHotEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         (otherwise it will be a numpy array).
     use_cat_names: bool
         if True, category values will be included in the encoded column names.
-        Since this can result in duplicate column names, duplicates are suffixed with '#'
-        symbol until a unique name is generated.
         If False, category indices will be used instead of the category values.
+        In both modes, generated names that would duplicate another generated or
+        passthrough column name are suffixed with '#' until a unique name is generated.
     handle_unknown: str
         options are 'error', 'return_nan', 'value', and 'indicator'. The default is 'value'.
 
@@ -177,18 +177,23 @@ class OneHotEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             handle_missing=oe_missing_strat,
         )
         self.ordinal_encoder = self.ordinal_encoder.fit(X)
-        self.mapping = self.generate_mapping()
+        self.mapping = self.generate_mapping(passthrough_cols=set(X.columns).difference(self.cols))
 
-    def generate_mapping(self) -> list[dict[str, str | pd.DataFrame]] | None:
+    def generate_mapping(
+        self, passthrough_cols: set[str] | None = None
+    ) -> list[dict[str, str | pd.DataFrame]] | None:
         """Generate one-hot-encoding mapping.
 
         The mapping is a list [
         {'col': '<column name 1>', 'mapping': mapping_df},
         ...
         ]
+
+        Generated names get a '#' suffix as needed to avoid `passthrough_cols`.
         """
         mapping = []
         found_column_names: set[str] = set()
+        reserved = set(passthrough_cols) if passthrough_cols else set()
 
         for switch in self.ordinal_encoder.mapping:
             col = switch.get('col')
@@ -210,20 +215,17 @@ class OneHotEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
                     # but do add the index to the end
                     append_nan_to_index = class_
                     continue
-                if self.use_cat_names:
-                    n_col_name = util.get_unique_column_name(
-                        f'{col}_{cat_name}', found_column_names
-                    )
-                else:
-                    n_col_name = f'{col}_{class_}'
+                n_col_name = util.get_unique_column_name(
+                    f'{col}_{cat_name}' if self.use_cat_names else f'{col}_{class_}',
+                    found_column_names,
+                    reserved,
+                )
 
                 index.append(class_)
                 new_columns.append(n_col_name)
 
             if self.handle_unknown == 'indicator':
-                n_col_name = f'{col}_-1'
-                if self.use_cat_names:
-                    n_col_name = util.get_unique_column_name(n_col_name, found_column_names)
+                n_col_name = util.get_unique_column_name(f'{col}_-1', found_column_names, reserved)
                 new_columns.append(n_col_name)
                 index.append(util.UNKNOWN_SENTINEL)
 

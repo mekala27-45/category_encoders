@@ -157,17 +157,19 @@ def test_missing_mapping_column_raises_key_error(mixed_train):
         enc.get_dummies(dropped)
 
 
-def test_dummy_name_collision_with_existing_column_raises():
-    """A dummy name colliding with a passthrough column raises ValueError."""
-    # encoding 'A' produces dummies named 'A_1'/'A_2'; the passthrough column
-    # 'A_1' collides with the first dummy. The old code hit the same
-    # ValueError (same message) in its final reindex, during fit's internal
+def test_dummy_name_collision_with_existing_column_is_suffixed():
+    """A dummy name that equals a passthrough column name gets a '#' suffix."""
+    # encoding 'A' would produce dummies named 'A_1'/'A_2'; the passthrough
+    # column 'A_1' keeps its label and the first dummy becomes 'A_1#'. The old
+    # code raised ValueError in its final reindex, during fit's internal
     # transform.
     frame = pd.DataFrame({'A': ['a', 'b', 'b'], 'A_1': ['p', 'q', 'r']})
-    enc = OneHotEncoder(cols=['A'])
+    enc = OneHotEncoder(cols=['A']).fit(frame)
 
-    with pytest.raises(ValueError):
-        enc.fit(frame)
+    out = enc.get_dummies(enc.ordinal_encoder.transform(frame))
+
+    assert out.columns.tolist() == ['A_1#', 'A_2', 'A_1']
+    assert out['A_1'].tolist() == ['p', 'q', 'r']
 
 
 def test_encoded_column_named_like_another_dummy_encodes_fully():

@@ -144,6 +144,28 @@ class TestOneHotEncoder(TestCase):
             {'match_box_-1', 'match_-1', 'match_box_-1#', 'match_box_-1##'}, set(columns)
         )
 
+    def test_generated_names_avoid_passthrough_columns(self):
+        """Check that dummy names get a '#' suffix instead of clashing with passthrough columns."""
+        for use_cat_names, passthrough, names in [
+            (False, 'color_1', ['color_1#', 'color_2', 'color_-1']),
+            (True, 'color_red', ['color_red#', 'color_blue', 'color_-1']),
+            (True, 'color_-1', ['color_red', 'color_blue', 'color_-1#']),
+        ]:
+            with self.subTest(use_cat_names=use_cat_names, passthrough=passthrough):
+                X = pd.DataFrame({'color': ['red', 'blue', 'red'], passthrough: [10, 20, 30]})
+                enc = encoders.OneHotEncoder(
+                    cols=['color'], use_cat_names=use_cat_names, handle_unknown='indicator'
+                )
+                expected = pd.DataFrame(
+                    [[1, 0, 0, 10], [0, 1, 0, 20], [1, 0, 0, 30]], columns=[*names, passthrough]
+                )
+
+                result = enc.fit_transform(X)
+
+                pd.testing.assert_frame_equal(result, expected)
+                self.assertListEqual(enc.get_feature_names_out().tolist(), [*names, passthrough])
+                pd.testing.assert_frame_equal(enc.inverse_transform(result), X)
+
     def test_fit_transform_handle_unknown_value(self):
         """Test that unseen values are encoded as all zeroes."""
         train = pd.DataFrame({'city': ['Chicago', 'Seattle']})
