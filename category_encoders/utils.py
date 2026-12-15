@@ -806,6 +806,9 @@ class BaseEncoder(BaseEstimator):
     # sentinel string).
     _VALID_HANDLE_MISSING: tuple[str, ...] | None = ('error', 'return_nan', 'value')
     _VALID_HANDLE_UNKNOWN: tuple[str, ...] | None = ('error', 'return_nan', 'value')
+    # Encoders that cannot honor a numeric or callable handle_unknown/handle_missing
+    # set this to False, so such a value is rejected at fit instead of being ignored.
+    _SUPPORTS_SCALAR_HANDLES: bool = True
 
     # Subclasses that implement their own min_group_size handling (CountEncoder)
     # set this to False to opt out of the base-level lumping hooks.
@@ -1022,20 +1025,26 @@ class BaseEncoder(BaseEstimator):
                     raise ValueError('The target column y must not contain missing values.')
 
     def _validate_handle_strategies(self) -> None:
-        """Raise ValueError if handle_missing/handle_unknown are unrecognised strings."""
-        valid_missing = type(self)._VALID_HANDLE_MISSING
-        if valid_missing is not None and isinstance(self.handle_missing, str):
-            if self.handle_missing not in valid_missing:
+        """Raise ValueError if handle_missing/handle_unknown are not supported values.
+
+        Unrecognised strings are always rejected. Numeric and callable values are
+        rejected too when the encoder sets ``_SUPPORTS_SCALAR_HANDLES = False``.
+        """
+        for name, valid in (
+            ('handle_missing', type(self)._VALID_HANDLE_MISSING),
+            ('handle_unknown', type(self)._VALID_HANDLE_UNKNOWN),
+        ):
+            value = getattr(self, name)
+            if valid is None:
+                continue
+            if isinstance(value, str):
+                supported = value in valid
+            else:
+                supported = type(self)._SUPPORTS_SCALAR_HANDLES
+            if not supported:
                 raise ValueError(
-                    f'Unexpected handle_missing value {self.handle_missing!r} for '
-                    f'{type(self).__name__}. Supported values: {sorted(valid_missing)}.'
-                )
-        valid_unknown = type(self)._VALID_HANDLE_UNKNOWN
-        if valid_unknown is not None and isinstance(self.handle_unknown, str):
-            if self.handle_unknown not in valid_unknown:
-                raise ValueError(
-                    f'Unexpected handle_unknown value {self.handle_unknown!r} for '
-                    f'{type(self).__name__}. Supported values: {sorted(valid_unknown)}.'
+                    f'Unexpected {name} value {value!r} for '
+                    f'{type(self).__name__}. Supported values: {sorted(valid)}.'
                 )
 
     def _check_transform_inputs(self, df: pd.DataFrame) -> None:

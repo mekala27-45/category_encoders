@@ -104,6 +104,7 @@ class CountTargetEncoder(util.SupervisedTransformerMixin, util.BaseEncoder):
 
     prefit_ordinal = True
     encoding_relation = util.EncodingRelation.ONE_TO_M
+    _SUPPORTS_SCALAR_HANDLES = False
 
     _CONTINUOUS_TARGET_MSG = (
         'CountTargetEncoder supports classification targets only (binary or '

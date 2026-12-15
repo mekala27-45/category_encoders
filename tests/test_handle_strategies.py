@@ -212,3 +212,30 @@ def test_callable_result_must_be_scalar(train_frame, target):
     encoder = encoders.TargetEncoder(handle_unknown=lambda value, mapping: [1, 2])
     with pytest.raises(ValueError, match='numeric scalar'):
         encoder.fit(train_frame, target)
+
+
+# Encoders whose transform has no path for a numeric or callable strategy.
+STRING_ONLY_ENCODERS = [
+    'OneHotEncoder',
+    'RankHotEncoder',
+    'MultiHotEncoder',
+    'CatBoostEncoder',
+    'LeaveOneOutEncoder',
+    'CountTargetEncoder',
+]
+
+
+@pytest.mark.parametrize('encoder_name', STRING_ONLY_ENCODERS)
+@pytest.mark.parametrize('param', ['handle_unknown', 'handle_missing'])
+@pytest.mark.parametrize('value', [7, 0.25, lambda value, mapping: 9])
+def test_scalar_strategy_rejected_when_unsupported(
+    encoder_name, param, value, train_frame, target
+):
+    """String-only encoders reject a numeric or callable strategy at fit time.
+
+    Before, the value was accepted and then ignored (unknown rows came back as
+    nan) or failed later with a bare KeyError.
+    """
+    encoder = getattr(encoders, encoder_name)(**{param: value})
+    with pytest.raises(ValueError, match=f'Unexpected {param} value'):
+        encoder.fit(train_frame, target)

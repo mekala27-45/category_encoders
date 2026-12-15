@@ -128,6 +128,7 @@ class OneHotEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
     encoding_relation = util.EncodingRelation.ONE_TO_N_UNIQUE
     _VALID_HANDLE_MISSING = ('error', 'return_nan', 'value', 'ignore', 'indicator')
     _VALID_HANDLE_UNKNOWN = ('error', 'return_nan', 'value', 'indicator')
+    _SUPPORTS_SCALAR_HANDLES = False
 
     def __init__(
         self,

@@ -124,6 +124,7 @@ class CatBoostEncoder(util.SupervisedTransformerMixin, util.BaseEncoder):
 
     prefit_ordinal = False
     encoding_relation = util.EncodingRelation.ONE_TO_ONE
+    _SUPPORTS_SCALAR_HANDLES = False
 
     def __init__(
         self,

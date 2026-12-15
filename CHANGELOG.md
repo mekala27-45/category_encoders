@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``OneHotEncoder``, ``RankHotEncoder``, ``MultiHotEncoder``,
+  ``CatBoostEncoder``, ``LeaveOneOutEncoder`` and ``CountTargetEncoder`` now raise
+  ``ValueError`` at fit for a numeric or callable ``handle_unknown`` or
+  ``handle_missing``. These encoders only support string strategies, and such a
+  value was silently ignored or failed later with a bare ``KeyError``.
+
 * Fix: ``BaseEncoder._fit_min_group_lumping`` no longer folds missing values
   into the ``min_group_size`` leftovers group under default
   ``combine_min_nan_groups=True`` when ``handle_missing`` is ``'return_nan'``,
