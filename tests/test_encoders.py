@@ -1102,7 +1102,7 @@ class TestEncoders(TestCase):
                 self.assertTrue(pd.isna(out_pdna.col2.iloc[2]))
 
     def test_invalid_handle_missing_raises(self):
-        opted_out = {'CountEncoder', 'HashingEncoder'}
+        opted_out = {'HashingEncoder'}
         for encoder_name in set(encoders.__all__) - opted_out:
             with self.subTest(encoder_name=encoder_name):
                 enc = getattr(encoders, encoder_name)(handle_missing='not_a_real_value')
@@ -1110,7 +1110,7 @@ class TestEncoders(TestCase):
                     enc.fit(X, np_y)
 
     def test_invalid_handle_unknown_raises(self):
-        opted_out = {'CountEncoder', 'HashingEncoder'}
+        opted_out = {'HashingEncoder'}
         for encoder_name in set(encoders.__all__) - opted_out:
             with self.subTest(encoder_name=encoder_name):
                 enc = getattr(encoders, encoder_name)(handle_unknown='not_a_real_value')

@@ -463,3 +463,27 @@ class TestCountEncoder(TestCase):
         out = enc.fit_transform(X_fit)
 
         self.assertListEqual(out['col'].tolist(), [2, 1, 2, 2, 2])
+
+    def test_unrecognised_handle_strategies_are_rejected(self):
+        """A misspelled strategy raises instead of acting like a default (#168)."""
+        X_fit = pd.DataFrame({'col': ['a', 'a', 'b', np.nan]})
+        for kwargs in (
+            {'handle_missing': 'valu'},
+            {'handle_unknown': 'valu'},
+            {'handle_missing': {'col': 'valu'}},
+            {'handle_unknown': {'col': 'valu'}},
+        ):
+            name = next(iter(kwargs))
+            with self.subTest(**kwargs), self.assertRaisesRegex(ValueError, name):
+                encoders.CountEncoder(**kwargs).fit(X_fit)
+
+    def test_supported_handle_strategies_are_accepted(self):
+        """Valid strings, per-column dicts and int handle_unknown still fit."""
+        X_fit = pd.DataFrame({'col': ['a', 'a', 'b', np.nan]})
+        for kwargs in (
+            {'handle_missing': 'return_nan', 'handle_unknown': 'error'},
+            {'handle_missing': {'col': 'return_nan'}, 'handle_unknown': {'col': -1}},
+            {'handle_unknown': 7},
+        ):
+            with self.subTest(**kwargs):
+                encoders.CountEncoder(**kwargs).fit(X_fit)

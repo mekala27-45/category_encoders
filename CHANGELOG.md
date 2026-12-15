@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``CountEncoder`` now raises ``ValueError`` on unrecognised
+  ``handle_missing`` and ``handle_unknown`` strings, including values inside
+  per-column dicts, instead of silently treating them as a default. A typo
+  such as ``handle_unknown='valu'`` used to return NaN for unknown labels.
+
 * Fix: ``BaseEncoder._fit_min_group_lumping`` no longer folds missing values
   into the ``min_group_size`` leftovers group under default
   ``combine_min_nan_groups=True`` when ``handle_missing`` is ``'return_nan'``,

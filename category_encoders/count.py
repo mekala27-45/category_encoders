@@ -19,8 +19,6 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
 
     prefit_ordinal = True
     encoding_relation = util.EncodingRelation.ONE_TO_ONE
-    _VALID_HANDLE_MISSING = None
-    _VALID_HANDLE_UNKNOWN = None
 
     # CountEncoder implements min_group_size itself (per-column dicts, with the
     # threshold tied to `normalize`); it opts out of the base-level lumping hooks.
@@ -150,6 +148,23 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         self._min_group_size = {}
         self._handle_unknown = {}
         self._handle_missing = {}
+
+    def _validate_handle_strategies(self) -> None:
+        """Reject unrecognised strategy strings, including values of per-column dicts."""
+        super()._validate_handle_strategies()
+        for name, valid in (
+            ('handle_missing', self._VALID_HANDLE_MISSING),
+            ('handle_unknown', self._VALID_HANDLE_UNKNOWN),
+        ):
+            value = getattr(self, name)
+            if not isinstance(value, dict):
+                continue
+            for col, strategy in value.items():
+                if isinstance(strategy, str) and strategy not in valid:
+                    raise ValueError(
+                        f'Unexpected {name} value {strategy!r} for column {col!r} of '
+                        f'{type(self).__name__}. Supported values: {sorted(valid)}.'
+                    )
 
     def _fit(self, X, y=None, **kwargs):
         self._min_group_categories = {}
