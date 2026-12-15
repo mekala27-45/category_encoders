@@ -196,6 +196,10 @@ class CatBoostEncoder(util.SupervisedTransformerMixin, util.BaseEncoder):
 
             unique_train = colmap.index
             is_nan = X[col].isna()
+            # Encoded values are floats; a categorical column would keep its dtype
+            # and refuse to store a fill value that is not among its categories.
+            if isinstance(X[col].dtype, pd.CategoricalDtype):
+                X[col] = X[col].astype(object)
             # None and pd.NA must find the NaN key of the fitted statistics
             X[col] = util.normalize_missing(X[col])
             # Compare as objects to preserve exact labels across input dtypes.
@@ -226,8 +230,6 @@ class CatBoostEncoder(util.SupervisedTransformerMixin, util.BaseEncoder):
                 X[col] = (temp['cumsum'] - y + self._mean * self.a) / (temp['cumcount'] + self.a)
 
             if self.handle_unknown == 'value':
-                if X[col].dtype.name == 'category':
-                    X[col] = X[col].astype(float)
                 X.loc[is_unknown_value, col] = self._mean
             elif self.handle_unknown == 'return_nan':
                 X.loc[is_unknown_value, col] = np.nan

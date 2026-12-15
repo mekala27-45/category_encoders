@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``CatBoostEncoder`` encodes a pandas categorical column to float when
+  ``handle_unknown`` is ``'return_nan'`` or ``'error'``. The output kept the
+  category dtype, and ``transform`` raised ``TypeError: Cannot setitem on a
+  Categorical with a new category`` when a missing value had to be filled with
+  the target mean.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

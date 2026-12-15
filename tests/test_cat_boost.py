@@ -241,3 +241,30 @@ def test_cat_boost_sums_large_integer_targets_before_rounding(magnitude):
 
     # The prior is 1/4 and the two level sums are 1 and 0.
     np.testing.assert_allclose(result['col'], [5 / 12, 5 / 12, 1 / 12, 1 / 12])
+
+
+@pytest.mark.parametrize('handle_unknown', ['value', 'return_nan', 'error'])
+def test_cat_boost_categorical_input_encodes_as_float(handle_unknown):
+    """A pandas categorical column is encoded to float under every unknown policy."""
+    X = pd.DataFrame({'col': pd.Categorical(['a', 'a', 'b', 'b', 'b', 'c'])})
+    y = pd.Series([1, 0, 1, 1, 1, 0])
+    encoder = encoders.CatBoostEncoder(cols=['col'], handle_unknown=handle_unknown).fit(X, y)
+
+    result = encoder.transform(X)
+
+    assert result['col'].dtype == np.float64
+    # level means smoothed with a=1 towards the prior 2/3; 'c' is a singleton
+    np.testing.assert_allclose(result['col'], [5 / 9, 5 / 9, 11 / 12, 11 / 12, 11 / 12, 2 / 3])
+
+
+@pytest.mark.parametrize('handle_unknown', ['value', 'return_nan', 'error'])
+def test_cat_boost_categorical_missing_at_transform_gets_prior(handle_unknown):
+    """A missing value in a categorical column takes the prior, not a TypeError."""
+    X = pd.DataFrame({'col': pd.Categorical(['a', 'a', 'b', 'b', 'b', 'c'])})
+    y = pd.Series([1, 0, 1, 1, 1, 0])
+    encoder = encoders.CatBoostEncoder(cols=['col'], handle_unknown=handle_unknown).fit(X, y)
+
+    result = encoder.transform(pd.DataFrame({'col': pd.Categorical(['a', 'b', None])}))
+
+    assert result['col'].dtype == np.float64
+    np.testing.assert_allclose(result['col'], [5 / 9, 11 / 12, 2 / 3])
