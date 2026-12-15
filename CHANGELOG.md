@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``CountEncoder`` honors a per-column ``handle_missing='error'`` given in
+  a dict. Missing values in that column now raise at fit and at transform, as
+  with the top-level string, instead of being counted as a category at fit or
+  encoded as unknown at transform.
+
 * Fix: ``BaseEncoder._fit_min_group_lumping`` no longer folds missing values
   into the ``min_group_size`` leftovers group under default
   ``combine_min_nan_groups=True`` when ``handle_missing`` is ``'return_nan'``,

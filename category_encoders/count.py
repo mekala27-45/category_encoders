@@ -160,16 +160,18 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         X_ordinal = self.ordinal_encoder.transform(X)
 
         self._check_set_create_dict_attrs()
+        self._check_missing_error(X)
         self._fit_count_encode(X_ordinal, y)
         return self
 
     def _transform(self, X):
+        self._check_missing_error(X)
         for col in self.cols:
             # Treat None as np.nan
             X[col] = pd.Series(
                 [el if el is not None else np.nan for el in X[col]], index=X[col].index
             )
-            if self.handle_missing == 'value':
+            if self._handle_missing[col] == 'value':
                 if not util.is_category(X[col].dtype):
                     X[col] = X[col].fillna(np.nan)
 
@@ -194,6 +196,12 @@ class CountEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             elif self._handle_unknown[col] == 'error' and unknown.any():
                 raise ValueError(f'Missing data found in column {col} at transform time.')
         return X
+
+    def _check_missing_error(self, X):
+        """Raise on missing values in columns whose handle_missing is 'error'."""
+        for col in self.cols:
+            if self._handle_missing[col] == 'error' and X[col].isna().any():
+                raise ValueError('Columns to be encoded cannot contain null')
 
     def _fit_count_encode(self, X_in, y):
         """Perform the count encoding."""

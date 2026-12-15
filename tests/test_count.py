@@ -180,6 +180,50 @@ class TestCountEncoder(TestCase):
         self.assertTrue(out['na_categorical'].unique().shape == (4,))
         self.assertTrue(out['na_categorical'].isna().sum() == 3)
 
+    def test_handle_missing_error_per_column_at_fit(self):
+        """A per-column handle_missing='error' raises on NaN in that column at fit."""
+        X_fit = pd.DataFrame({'a': ['x', 'x', np.nan], 'b': ['p', 'q', 'q']})
+        enc = encoders.CountEncoder(cols=['a', 'b'], handle_missing={'a': 'error'})
+        with self.assertRaisesRegex(ValueError, 'cannot contain null'):
+            enc.fit(X_fit)
+
+        # NaN in a column that keeps the default 'value' is counted as usual
+        enc = encoders.CountEncoder(cols=['a', 'b'], handle_missing={'b': 'error'})
+        out = enc.fit_transform(X_fit)
+        self.assertListEqual(out['a'].tolist(), [2, 2, 1])
+
+    def test_handle_missing_error_per_column_at_transform(self):
+        """A per-column handle_missing='error' raises on NaN in that column at transform."""
+        X_fit = pd.DataFrame({'a': ['x', 'x', 'y'], 'b': ['p', 'q', 'q']})
+        enc = encoders.CountEncoder(cols=['a', 'b'], handle_missing={'a': 'error'})
+        enc.fit(X_fit)
+
+        with self.assertRaisesRegex(ValueError, 'cannot contain null'):
+            enc.transform(pd.DataFrame({'a': ['x', np.nan], 'b': ['p', 'q']}))
+
+        # NaN in a column that keeps the default 'value' is still encoded
+        out = enc.transform(pd.DataFrame({'a': ['x', 'y'], 'b': ['p', np.nan]}))
+        self.assertListEqual(out['a'].tolist(), [2, 1])
+        self.assertListEqual(out['b'].tolist(), [1, 0])
+
+    def test_handle_missing_per_column_matches_string(self):
+        """Each column of a mixed dict behaves like the equivalent top-level string."""
+        X_fit = pd.DataFrame(
+            {'a': ['x', 'x', 'y', 'y'], 'b': ['p', 'q', 'q', np.nan], 'c': ['m', 'm', 'n', np.nan]}
+        )
+        X_test = pd.DataFrame({'a': ['x', 'y'], 'b': ['p', np.nan], 'c': ['m', np.nan]})
+        strategies = {'a': 'error', 'b': 'return_nan', 'c': 'value'}
+        enc = encoders.CountEncoder(cols=['a', 'b', 'c'], handle_missing=strategies)
+        out = enc.fit(X_fit).transform(X_test)
+
+        for col, strategy in strategies.items():
+            ref = encoders.CountEncoder(cols=[col], handle_missing=strategy)
+            expected = ref.fit(X_fit[[col]]).transform(X_test[[col]])[col]
+            pd.testing.assert_series_equal(out[col], expected, check_dtype=False)
+
+        with self.assertRaisesRegex(ValueError, 'cannot contain null'):
+            enc.transform(X_test.assign(a=['x', np.nan]))
+
     def test_count_handle_unknown_string(self):
         """Test the handle_unknown string  on 'none' and 'na_categorical'.
 
