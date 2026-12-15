@@ -441,6 +441,39 @@ class TestOrdinalEncoder(TestCase):
                     out = enc.fit_transform(train)
                     self.assertListEqual(out['col1'].tolist(), expected)
 
+    def test_custom_mapping_without_missing_key_applies_handle_missing(self):
+        """A supplied mapping without a missing-value key encodes missing values per handle_missing.
+
+        Missing values used to fall through to handle_unknown, so they became -1 (or raised
+        with handle_unknown='error') whatever handle_missing said.
+        """
+        train = pd.DataFrame({'col1': ['a', 'b']})
+        test = pd.DataFrame({'col1': ['a', np.nan, None, 'c']})
+        cases = [
+            ('value', 'value', [1, -2, -2, -1]),
+            ('value', 'return_nan', [1, np.nan, np.nan, -1]),
+            ('value', 99, [1, 99, 99, -1]),
+            ('return_nan', 'value', [1, -2, -2, np.nan]),
+            # no unknown row here: handle_unknown='error' would raise for 'c'
+            ('error', 'value', [1, -2, -2]),
+        ]
+        for handle_unknown, handle_missing, expected in cases:
+            with self.subTest(handle_unknown=handle_unknown, handle_missing=handle_missing):
+                enc = encoders.OrdinalEncoder(
+                    mapping=[{'col': 'col1', 'mapping': {'a': 1, 'b': 2}}],
+                    handle_unknown=handle_unknown,
+                    handle_missing=handle_missing,
+                ).fit(train)
+                out = enc.transform(test.iloc[: len(expected)])
+                np.testing.assert_array_equal(out['col1'].to_numpy(dtype=float), expected)
+
+        # the same as a mapping that was fitted on the training data
+        fitted = encoders.OrdinalEncoder().fit(train)
+        supplied = encoders.OrdinalEncoder(
+            mapping=[{'col': 'col1', 'mapping': {'a': 1, 'b': 2}}]
+        ).fit(train)
+        pd.testing.assert_frame_equal(supplied.transform(test), fitted.transform(test))
+
     def test_validate_mapping(self):
         """Test that the mapping is validated correctly."""
         custom_mapping = [

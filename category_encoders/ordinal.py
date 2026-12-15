@@ -299,6 +299,7 @@ class OrdinalEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
     @staticmethod
     def _map_column(values: pd.Series, col_mapping: pd.Series) -> pd.Series:
         """Map one column through its fitted category-to-code mapping."""
+        missing = values.isna()
         # Convert to object to accept np.nan (dtype string doesn't)
         # fillna changes None and pd.NA to np.nan
         if PANDAS_MAJOR >= 3:
@@ -314,6 +315,11 @@ class OrdinalEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             nan_identity = col_mapping.loc[col_mapping.index.isna()].array[0]
             values = values.cat.add_categories(nan_identity)
             values = values.fillna(nan_identity)
+        if not col_mapping.index.isna().any():
+            # A supplied mapping need not have a missing-value key. A missing value is
+            # then not an unseen category: give it the missing code, as a fitted mapping
+            # does, so that handle_missing applies to it instead of handle_unknown.
+            values = values.mask(missing.to_numpy(), util.MISSING_SENTINEL)
         try:
             values = values.astype(int)
         except ValueError:

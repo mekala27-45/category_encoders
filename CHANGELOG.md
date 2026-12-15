@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``OrdinalEncoder`` with a supplied ``mapping`` that has no missing-value
+  key now encodes missing values according to ``handle_missing``, as a fitted
+  mapping does. They were treated as unknown categories, so they became ``-1``
+  under ``handle_unknown='value'`` and raised under ``handle_unknown='error'``,
+  whatever ``handle_missing`` was set to.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute
