@@ -409,3 +409,66 @@ def test_basen_encode_golden_values_base3():
     out = enc.fit_transform(X)
     expected = pd.DataFrame({'x_0': [0, 0, 1, 1], 'x_1': [1, 2, 0, 1]})
     pd.testing.assert_frame_equal(out.reset_index(drop=True), expected, check_dtype=False)
+
+
+@pytest.mark.parametrize(
+    ('encoder', 'encoded_cols'),
+    [
+        (
+            encoders.BaseNEncoder(cols=['color'], base=1),
+            ['color_0', 'color_1#', 'color_2', 'color_3'],
+        ),
+        (encoders.BinaryEncoder(cols=['color']), ['color_0', 'color_1#']),
+        (encoders.GrayEncoder(cols=['color']), ['color_0', 'color_1#']),
+        (encoders.BaseNEncoder(cols=['color'], base=3), ['color_0', 'color_1#']),
+    ],
+    ids=['base1', 'binary', 'gray', 'base3'],
+)
+def test_generated_names_avoid_passthrough_column(encoder, encoded_cols):
+    """A passthrough column named like a digit column keeps its label and values."""
+    X = pd.DataFrame({'color': ['red', 'green', 'blue', 'red'], 'color_1': [10, 20, 30, 40]})
+    X_plain = X.rename(columns={'color_1': 'other'})
+    plain = encoder.fit_transform(X_plain)
+
+    out = encoder.fit_transform(X)
+
+    assert out.columns.tolist() == [*encoded_cols, 'color_1']
+    assert encoder.get_feature_names_out().tolist() == out.columns.tolist()
+    assert out['color_1'].tolist() == [10, 20, 30, 40]
+    np.testing.assert_array_equal(out[encoded_cols].to_numpy(), plain.iloc[:, :-1].to_numpy())
+    pd.testing.assert_frame_equal(encoder.inverse_transform(out), X)
+
+
+@pytest.mark.parametrize(
+    'encoder',
+    [
+        encoders.BaseNEncoder(base=1),
+        encoders.BinaryEncoder(),
+        encoders.GrayEncoder(),
+        encoders.BaseNEncoder(base=3),
+    ],
+    ids=['base1', 'binary', 'gray', 'base3'],
+)
+def test_generated_names_avoid_other_encoded_column(encoder):
+    """Two encoded columns whose generated names overlap round trip."""
+    X = pd.DataFrame({'a': ['x', 'y', 'z', 'x'], 'a_1': ['p', 'q', 'p', 'r']})
+
+    out = encoder.fit_transform(X)
+
+    assert len(set(out.columns)) == out.shape[1]
+    assert 'a_1' not in out.columns
+    assert encoder.get_feature_names_out().tolist() == out.columns.tolist()
+    pd.testing.assert_frame_equal(encoder.inverse_transform(out), X)
+
+
+@pytest.mark.parametrize('base', [1, 2, 3])
+def test_generated_names_unchanged_without_clash(base):
+    """Names keep the plain col_N form when nothing clashes."""
+    X = pd.DataFrame({'color': ['red', 'green', 'blue', 'red'], 'other': [10, 20, 30, 40]})
+    enc = encoders.BaseNEncoder(cols=['color'], base=base)
+
+    out = enc.fit_transform(X)
+
+    digit_cols = out.columns.tolist()[:-1]
+    assert digit_cols == [f'color_{i}' for i in range(len(digit_cols))]
+    pd.testing.assert_frame_equal(enc.inverse_transform(out), X)

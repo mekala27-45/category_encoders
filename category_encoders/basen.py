@@ -162,10 +162,18 @@ class BaseNEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         )
         self.ordinal_encoder = self.ordinal_encoder.fit(X)
 
-        self.mapping = self.fit_base_n_encoding()
+        # transform keeps every input column until the final reindex, so
+        # generated names must avoid all of them, not just passthrough columns
+        self.mapping = self.fit_base_n_encoding(reserved=set(X.columns))
 
-    def fit_base_n_encoding(self) -> list[dict[str, Any]]:
+    def fit_base_n_encoding(self, reserved: set[str] | None = None) -> list[dict[str, Any]]:
         """Fit the base n encoder.
+
+        Parameters
+        ----------
+        reserved: set of str, optional
+            Column names the generated names must avoid. Generated names get a
+            '#' suffix as needed.
 
         Returns
         -------
@@ -174,6 +182,7 @@ class BaseNEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
 
         """
         mappings_out = []
+        used_names: set[str] = set()
 
         for switch in self.ordinal_encoder.category_mapping:
             col = switch.get('col')
@@ -188,7 +197,10 @@ class BaseNEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             digits = self.calc_required_digits(values)
             X_unique = pd.DataFrame(
                 index=values,
-                columns=[f'{col}_{x}' for x in range(digits)],
+                columns=[
+                    util.get_unique_column_name(f'{col}_{x}', used_names, reserved)
+                    for x in range(digits)
+                ],
                 data=np.array([self.col_transform(x, digits) for x in range(1, len(values) + 1)]),
             )
 
@@ -367,7 +379,9 @@ class BaseNEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
 
         """
         if base == 1:
-            value_array = np.array([int(col0.split('_')[-1]) for col0 in X_digits.columns])
+            # one-hot style: the digit in position i stands for ordinal value i.
+            # Decode by position, since generated names may carry a '#' suffix
+            value_array = np.arange(len(X_digits.columns))
         else:
             len0 = len(X_digits.columns)
             value_array = np.array([base ** (len0 - 1 - i) for i in range(len0)])
