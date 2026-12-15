@@ -87,6 +87,11 @@ class BaseContrastEncoder(util.UnsupervisedTransformerMixin, util.BaseEncoder):
 
         ordinal_mapping = self.ordinal_encoder.category_mapping
 
+        # transform keeps every input column until the final reindex, so
+        # generated names must avoid all of them, not just passthrough columns
+        reserved = set(X.columns)
+        used_names: set[str] = set()
+
         mappings_out = []
         for switch in ordinal_mapping:
             values: pd.Series = switch.get('mapping')
@@ -95,6 +100,10 @@ class BaseContrastEncoder(util.UnsupervisedTransformerMixin, util.BaseEncoder):
             column_mapping = self.fit_contrast_coding(
                 col, values, self.handle_missing, self.handle_unknown
             )
+            column_mapping.columns = [
+                util.get_unique_column_name(name, used_names, reserved)
+                for name in column_mapping.columns
+            ]
             mappings_out.append(
                 {
                     'col': col,

@@ -1,6 +1,13 @@
 Unreleased
 ==========
 
+* Fix: ``BackwardDifferenceEncoder``, ``HelmertEncoder``, ``PolynomialEncoder``
+  and ``SumEncoder`` append ``#`` to generated names as needed to avoid input
+  column names. ``fit`` raised ``cannot reindex on an axis with duplicate
+  labels`` when a passthrough column was named like an output column (for
+  example ``color_1`` next to an encoded ``color``), and also failed when two
+  encoded columns overlapped (``a`` and ``a_1``).
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

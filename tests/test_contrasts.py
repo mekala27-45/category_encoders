@@ -143,3 +143,61 @@ def test_contrast_encoders_return_nan_excludes_missing_from_contrast_matrix(enco
     x_single_nan = pd.DataFrame({'cat': ['A', np.nan]})
     out_single = encoder_cls(handle_missing='return_nan').fit_transform(x_single_nan)
     assert out_single.shape == (2, 0)
+
+
+@pytest.mark.parametrize(
+    'encoder_cls',
+    [
+        ce.SumEncoder,
+        ce.HelmertEncoder,
+        ce.BackwardDifferenceEncoder,
+        ce.PolynomialEncoder,
+    ],
+)
+@pytest.mark.parametrize('handle_unknown', ['value', 'indicator'])
+def test_contrast_encoders_generated_names_avoid_passthrough_columns(encoder_cls, handle_unknown):
+    """A passthrough column named like a generated column is kept as is."""
+    X = pd.DataFrame(
+        {'color': ['red', 'green', 'blue', 'red'], 'color_1': [10, 20, 30, 40]},
+        index=[5, 3, 5, 1],
+    )
+    reference = encoder_cls(handle_unknown=handle_unknown).fit_transform(X[['color']])
+    expected = reference.rename(columns={'color_1': 'color_1#'})
+    expected['color_1'] = X['color_1']
+
+    encoder = encoder_cls(cols=['color'], handle_unknown=handle_unknown)
+    out = encoder.fit_transform(X)
+
+    assert out.columns.is_unique
+    pd.testing.assert_frame_equal(out, expected)
+    np.testing.assert_array_equal(encoder.get_feature_names_out(), expected.columns)
+    pd.testing.assert_frame_equal(encoder.transform(X.iloc[::-1]), expected.iloc[::-1])
+
+
+@pytest.mark.parametrize(
+    'encoder_cls',
+    [
+        ce.SumEncoder,
+        ce.HelmertEncoder,
+        ce.BackwardDifferenceEncoder,
+        ce.PolynomialEncoder,
+    ],
+)
+@pytest.mark.parametrize('cols', [['a', 'a_1'], ['a_1', 'a']])
+def test_contrast_encoders_generated_names_avoid_other_encoded_columns(encoder_cls, cols):
+    """An encoded column named like another column's output keeps both encodings."""
+    X = pd.DataFrame({'a': ['x', 'y', 'z'], 'a_1': ['p', 'q', 'p']})
+    expected = pd.concat(
+        [
+            encoder_cls().fit_transform(X[['a']]).rename(columns={'a_1': 'a_1#'}),
+            encoder_cls().fit_transform(X[['a_1']]),
+        ],
+        axis=1,
+    )
+
+    encoder = encoder_cls(cols=cols)
+    out = encoder.fit_transform(X)
+
+    assert list(out.columns) == ['a_0', 'a_1#', 'a_1_0']
+    pd.testing.assert_frame_equal(out, expected)
+    np.testing.assert_array_equal(encoder.get_feature_names_out(), expected.columns)
