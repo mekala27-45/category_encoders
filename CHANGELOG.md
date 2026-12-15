@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``HashingEncoder`` resolves ``max_process`` at transform time, so a
+  value outside ``range(1, 128)`` set through ``set_params`` (for example
+  ``max_process=0`` in a grid search) selects the worker count like
+  ``__init__`` does. ``transform`` raised ``ValueError: max_workers must be
+  greater than 0`` before.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

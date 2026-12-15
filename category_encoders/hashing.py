@@ -15,6 +15,19 @@ import category_encoders.utils as util
 __author__ = 'willmcginnis', 'LiuShulun'
 
 
+def _resolve_max_process(max_process):
+    """Return the worker count to use for a requested ``max_process``.
+
+    Values outside ``range(1, 128)`` select half of the logical CPUs (1 on
+    Windows), clamped to [1, 128].
+    """
+    if max_process in range(1, 128):
+        return max_process
+    if platform.system() == 'Windows':
+        return 1
+    return min(max(int(math.ceil(multiprocessing.cpu_count() / 2)), 1), 128)
+
+
 class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
     """A multivariate hashing implementation with configurable dimensionality/precision.
 
@@ -171,17 +184,7 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             combine_min_nan_groups=combine_min_nan_groups,
         )
 
-        if max_process not in range(1, 128):
-            if platform.system() == 'Windows':
-                self.max_process = 1
-            else:
-                self.max_process = int(math.ceil(multiprocessing.cpu_count() / 2))
-                if self.max_process < 1:
-                    self.max_process = 1
-                elif self.max_process > 128:
-                    self.max_process = 128
-        else:
-            self.max_process = max_process
+        self.max_process = _resolve_max_process(max_process)
         self.max_sample = int(max_sample)
         if platform.system() == 'Windows':
             self.process_creation_method = 'spawn'
@@ -293,15 +296,17 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
             hashing_method = self.hash_method
         np_df = df.to_numpy()
         ctx = multiprocessing.get_context(self.process_creation_method)
+        # max_process may have been changed through set_params after __init__
+        max_process = _resolve_max_process(self.max_process)
 
-        with ProcessPoolExecutor(max_workers=self.max_process, mp_context=ctx) as executor:
+        with ProcessPoolExecutor(max_workers=max_process, mp_context=ctx) as executor:
             result = np.concatenate(
                 list(
                     executor.map(
                         self.hash_chunk,
-                        [hashing_method] * self.max_process,
-                        np.array_split(np_df, self.max_process),
-                        [N] * self.max_process,
+                        [hashing_method] * max_process,
+                        np.array_split(np_df, max_process),
+                        [N] * max_process,
                     )
                 )
             )
@@ -392,7 +397,7 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         reserved = set(X_num.columns)
         new_cols = [util.get_unique_column_name(f'col_{d}', used_names, reserved) for d in range(N)]
 
-        if self.max_process == 1:
+        if _resolve_max_process(self.max_process) == 1:
             X_cat = self.hashing_trick_with_np_no_parallel(X_cat, N, hashing_method)
         else:
             X_cat = self.hashing_trick_with_np_parallel(X_cat, N, hashing_method)

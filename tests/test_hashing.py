@@ -365,3 +365,16 @@ def test_hashed_columns_do_not_duplicate_passthrough_labels(max_process):
     assert list(result.columns) == ['col_0#', 'col_1', 'col_0']
     assert_array_equal(encoder.get_feature_names_out(), result.columns)
     assert_frame_equal(encoder.transform(df), result)
+
+
+@pytest.mark.parametrize('max_process', [0, -1])
+def test_set_params_max_process_out_of_range_uses_auto_selection(max_process):
+    """An out-of-range max_process given via set_params is resolved like in __init__.
+
+    __init__ resolves max_process=0 to a CPU-based worker count, but set_params
+    stored the raw value, so transform passed max_workers=0 to ProcessPoolExecutor.
+    """
+    df = pd.DataFrame({'c': ['a', 'b', 'c'] * 6, 'd': ['x', 'y'] * 9})
+    expected = encoders.HashingEncoder(max_process=1, n_components=4).fit_transform(df)
+    enc = encoders.HashingEncoder(n_components=4).set_params(max_process=max_process)
+    assert_frame_equal(expected, enc.fit_transform(df))
