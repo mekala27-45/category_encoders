@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``MultiHotEncoder`` matches integral numeric labels by value at
+  transform time. A NaN turns an integer column into a float column, so labels
+  fitted as ``1`` arrived as ``1.0`` and were treated as unknown (all zeros, or
+  an error with ``handle_unknown='error'``). The reverse case is matched too.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

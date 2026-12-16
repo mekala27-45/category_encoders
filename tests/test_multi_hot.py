@@ -161,6 +161,29 @@ class TestMultiHotEncoder(TestCase):
         with self.assertRaisesRegex(ValueError, 'unknown item'):
             enc.transform(test)
 
+    def test_int_labels_match_when_nan_makes_the_column_float(self):
+        """Int labels seen at fit are known when a NaN turns the column float."""
+        train = pd.DataFrame({'c': [1, 2, 3]})
+        test = pd.DataFrame({'c': [1, 3, np.nan]})
+        enc = encoders.MultiHotEncoder(cols=['c'], use_cat_names=True).fit(train)
+        out = enc.transform(test)
+        self.assertEqual(list(out.columns), ['c_1', 'c_2', 'c_3'])
+        self.assertEqual(out.to_numpy().tolist(), [[1, 0, 0], [0, 0, 1], [0, 0, 0]])
+
+        strict = encoders.MultiHotEncoder(cols=['c'], handle_unknown='error').fit(train)
+        self.assertEqual(strict.transform(test).iloc[1].tolist(), [0, 0, 1])
+
+    def test_float_labels_match_clean_int_column(self):
+        """Labels fitted from a float column with NaN match a clean int column."""
+        train = pd.DataFrame({'c': [1, 2, np.nan]})
+        test = pd.DataFrame({'c': [2, 5]})
+        enc = encoders.MultiHotEncoder(
+            cols=['c'], handle_unknown='indicator', use_cat_names=True
+        ).fit(train)
+        out = enc.transform(test)
+        self.assertEqual(list(out.columns), ['c_1.0', 'c_2.0', 'c_nan', 'c_-1'])
+        self.assertEqual(out.to_numpy().tolist(), [[0, 1, 0, 0], [0, 0, 0, 1]])
+
     def test_missing_value_treated_as_item(self):
         """By default a missing cell behaves like another valid item."""
         x_placeholder = pd.Series(['a', 'b', 'b', 'c', 'c'])

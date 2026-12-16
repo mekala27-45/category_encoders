@@ -185,6 +185,26 @@ class MultiHotEncoder(util.UnsupervisedTransformerMixin, util.BaseEncoder):
             if item
         ]
 
+    def _transform_items(self, cell: object, item_pos: dict[str, int]) -> list[str]:
+        """Split a cell at transform time, matching integral numbers by value.
+
+        A NaN turns an integer column into a float column, so the same label can
+        be stored as ``'1'`` at fit time and arrive as ``1.0`` at transform time,
+        or the other way round. Such a number is looked up under both spellings.
+        """
+        items = self._split_cell(cell)
+        if (
+            len(items) == 1
+            and items[0] not in item_pos
+            and isinstance(cell, (int, float, np.integer, np.floating))
+            and not isinstance(cell, (bool, np.bool_))
+            and float(cell).is_integer()
+        ):
+            for alias in (str(int(cell)), str(float(cell))):
+                if alias in item_pos:
+                    return [alias]
+        return items
+
     def _transform(self, X):
         spec_by_col = {switch['col']: switch for switch in self.mapping}
         absent = [col for col in spec_by_col if col not in set(X.columns)]
@@ -227,7 +247,7 @@ class MultiHotEncoder(util.UnsupervisedTransformerMixin, util.BaseEncoder):
             # 'ignore' (and 'value' without a fitted missing slot): leave all zeros
 
         for row_idx in np.flatnonzero(~missing_mask):
-            items = self._split_cell(raw[row_idx])
+            items = self._transform_items(raw[row_idx], item_pos)
             if self.handle_unknown != 'value':
                 unknown_items = [item for item in items if item not in item_pos]
                 if unknown_items:
