@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``GrayEncoder`` no longer raises ``TypeError`` during ``fit`` when a
+  column holds labels of mixed types that cannot be sorted, such as ``str`` and
+  ``int`` in one object column. Such levels keep their order of first
+  appearance, as an ordered Categorical keeps its declared order.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

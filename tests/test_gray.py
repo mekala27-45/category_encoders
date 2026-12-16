@@ -226,3 +226,42 @@ def test_indicator_codewords_are_unique(cardinality):
     np.testing.assert_array_equal(np.count_nonzero(codewords[1:] != codewords[:-1], axis=1), 1)
     expected_inverse = pd.DataFrame({'cat': [*categories, np.nan, np.nan]})
     pd.testing.assert_frame_equal(encoder.inverse_transform(encoded), expected_inverse)
+
+
+@pytest.mark.parametrize(
+    'column',
+    [
+        pd.Series(['b', 2, 'a', 1, 'b'], dtype=object),
+        pd.Series(pd.Categorical(['b', 2, 'a', 1, 'b'])),
+    ],
+)
+def test_mixed_type_labels_keep_ordinal_order(column):
+    """Labels of mixed types cannot be sorted, so they keep their ordinal order.
+
+    Sorting str and int labels raised TypeError during fit.
+    """
+    X = pd.DataFrame({'cat': column})
+    encoder = encoders.GrayEncoder().fit(X)
+
+    encoded = encoder.transform(X)
+    expected = pd.DataFrame(
+        [[0, 0, 1], [0, 1, 1], [0, 1, 0], [1, 1, 0], [0, 0, 1]],
+        columns=['cat_0', 'cat_1', 'cat_2'],
+    )
+    pd.testing.assert_frame_equal(encoded, expected)
+    pd.testing.assert_frame_equal(encoder.inverse_transform(encoded), X)
+
+
+@pytest.mark.parametrize('handle', ['indicator', 'return_nan', 'value'])
+def test_mixed_type_labels_with_unknown_and_missing(handle):
+    """Unknown and missing values follow the handle strategies for mixed labels."""
+    train = pd.DataFrame({'cat': pd.Series(['x', 1, np.nan, 'x'], dtype=object)})
+    query = pd.DataFrame({'cat': pd.Series(['x', 1, np.nan, 'unseen'], dtype=object)})
+    encoder = encoders.GrayEncoder(handle_unknown=handle, handle_missing=handle).fit(train)
+
+    encoded = encoder.transform(query)
+    codewords = encoded.iloc[:3].to_numpy()
+    if handle == 'return_nan':
+        assert encoded.iloc[2:].isna().all().all()
+        codewords = codewords[:2]
+    assert not pd.DataFrame(codewords).duplicated().any()

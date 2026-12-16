@@ -18,7 +18,8 @@ class GrayEncoder(BaseNEncoder):
     Gray encoding is a form of binary encoding where consecutive values only differ by a single bit.
     Hence, gray encoding only makes sense for ordinal features.
     Levels are coded in sorted label order, or in the declared category order
-    for an ordered pandas Categorical.
+    for an ordered pandas Categorical. Labels of mixed types that cannot be
+    sorted (e.g. str and int) keep the order of first appearance.
     This has benefits in privacy preserving data publishing.
 
     Parameters
@@ -152,7 +153,12 @@ class GrayEncoder(BaseNEncoder):
                 # codes already follow it; sorting by label would discard that order
                 map_non_null = map_non_null.sort_index()
             else:
-                map_non_null = map_non_null.sort_values(by='orig_value')
+                try:
+                    map_non_null = map_non_null.sort_values(by='orig_value')
+                except TypeError:
+                    # labels of mixed types (e.g. str and int) have no common order:
+                    # keep the ordinal order, as for the ordered Categorical
+                    map_non_null = map_non_null.sort_index()
             gray_encoding = [
                 self.gray_code(i + 1, n_cols_out) for i in range(map_non_null.shape[0])
             ]
