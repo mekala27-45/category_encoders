@@ -136,7 +136,8 @@ def convert_inputs(
     deep: bool
         Whether to deep-copy `X`.
     """
-    X_alt_index = y.index if isinstance(y, pd.Series) else index
+    # A one-column DataFrame target keeps its index like a Series does.
+    X_alt_index = y.index if isinstance(y, (pd.Series, pd.DataFrame)) else index
     X = convert_input(X, columns=columns, deep=deep, index=X_alt_index)
     if y is not None:
         y = convert_input_vector(y, index=X.index)

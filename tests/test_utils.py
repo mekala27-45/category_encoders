@@ -153,6 +153,27 @@ class TestUtils(TestCase):
         # shape mismatch
         self.assertRaises(ValueError, convert_inputs, barray, [1, 2, 3, 4])
 
+    def test_convert_inputs_array_x_takes_index_of_dataframe_target(self):
+        """A one-column DataFrame target shares its index with arraylike X, like a Series."""
+        aindex = [2, 4, 5]
+        barray = np.array([[7, 9], [4, 3], [0, 1]])
+        aframe = pd.DataFrame({'target': [5, 3, 6]}, index=aindex)
+
+        X, y = convert_inputs(barray, aframe, index=[1, 3, 4])
+        self.assertTrue(isinstance(y, pd.Series))
+        self.assertEqual(list(X.index), aindex)
+        self.assertEqual(list(y.index), aindex)
+        self.assertEqual(list(y), [5, 3, 6])
+
+    def test_fit_array_x_with_indexed_dataframe_target(self):
+        """Encoders accept arraylike X with a one-column DataFrame target on a custom index."""
+        X = np.array([['a'], ['b'], ['a'], ['b']], dtype=object)
+        y_series = pd.Series([1, 0, 1, 1], index=[10, 11, 12, 13])
+
+        expected = encoders.TargetEncoder().fit_transform(X, y_series)
+        result = encoders.TargetEncoder().fit_transform(X, y_series.to_frame('target'))
+        pd.testing.assert_frame_equal(result, expected)
+
     def test_get_categorical_cols(self):
         """Test the get_categorical_cols function."""
         df = pd.DataFrame({'col': ['a', 'b']})

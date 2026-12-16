@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``convert_inputs`` gives arraylike ``X`` the index of a one-column
+  ``DataFrame`` target, as it already did for a ``Series`` target. Supervised
+  encoders raised ``ValueError: `X` and `y` both have indexes, but they do not
+  match`` when ``X`` was a numpy array and ``y`` a one-column ``DataFrame``
+  with a non-default index.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute
