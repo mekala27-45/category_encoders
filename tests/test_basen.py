@@ -108,7 +108,8 @@ class TestBaseNEncoder(TestCase):
         result = encoder.fit(train).transform(test)
 
         self.assertListEqual([0, 0, 1], result.iloc[0, :].tolist())
-        self.assertListEqual([1, 0, 1], result.iloc[1, :].tolist())
+        # the unknown code follows the three categories; missing values take no code
+        self.assertListEqual([1, 0, 0], result.iloc[1, :].tolist())
         self.assertTrue(result.iloc[2, :].isna().all())
 
     def test_inverse_transform_have_nan_in_train(self):
@@ -409,3 +410,26 @@ def test_basen_encode_golden_values_base3():
     out = enc.fit_transform(X)
     expected = pd.DataFrame({'x_0': [0, 0, 1, 1], 'x_1': [1, 2, 0, 1]})
     pd.testing.assert_frame_equal(out.reset_index(drop=True), expected, check_dtype=False)
+
+
+@pytest.mark.parametrize('encoder_cls', [encoders.BinaryEncoder, encoders.GrayEncoder])
+@pytest.mark.parametrize('handle_missing', ['error', 'return_nan'])
+def test_handle_missing_without_code_adds_no_digit(encoder_cls, handle_missing):
+    """Missing values take no code under 'error' and 'return_nan', so no extra digit."""
+    X = pd.DataFrame({'x': ['a', 'b', 'c']})
+    reference = encoder_cls(handle_missing='value').fit(X)
+    enc = encoder_cls(handle_missing=handle_missing).fit(X)
+
+    assert list(enc.get_feature_names_out()) == ['x_0', 'x_1']
+    np.testing.assert_array_equal(enc.transform(X), reference.transform(X))
+
+
+def test_handle_missing_return_nan_with_nan_in_train_adds_no_digit():
+    """A missing value seen in fit is encoded as nan and takes no code either."""
+    X = pd.DataFrame({'x': ['a', 'b', 'c', np.nan]})
+    enc = encoders.BinaryEncoder(handle_missing='return_nan')
+    out = enc.fit_transform(X)
+
+    expected = pd.DataFrame({'x_0': [0.0, 1.0, 1.0, np.nan], 'x_1': [1.0, 0.0, 1.0, np.nan]})
+    pd.testing.assert_frame_equal(out, expected)
+    pd.testing.assert_frame_equal(enc.inverse_transform(out), X)

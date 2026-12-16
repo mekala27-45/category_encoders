@@ -181,6 +181,9 @@ class BaseNEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
 
             if self.handle_missing == 'value':
                 values = values[values > 0]
+            elif self.handle_missing in ('error', 'return_nan'):
+                # missing values never get a code of their own here
+                values = values[~values.index.isna()]
 
             if self.handle_unknown == 'indicator':
                 values = util.append_unknown_sentinel(values)

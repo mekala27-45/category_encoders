@@ -1,6 +1,11 @@
 Unreleased
 ==========
 
+* Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` no longer reserve a
+  code for missing values under ``handle_missing='error'`` or ``'return_nan'``, which
+  added an extra constant digit column (for example three categories gave three
+  binary columns instead of two).
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute
