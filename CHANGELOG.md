@@ -1,6 +1,13 @@
 Unreleased
 ==========
 
+* Fix: ``OrdinalEncoder``, ``OneHotEncoder``, ``BaseNEncoder``,
+  ``BinaryEncoder`` and ``GrayEncoder`` ``inverse_transform`` return NaN for
+  unknown or missing rows of an integer or boolean column. The decoded column
+  was cast back to its NumPy dtype, which raised ``ValueError: cannot convert
+  float NaN to integer`` for integers and silently turned NaN into ``True``
+  for booleans.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

@@ -66,3 +66,52 @@ def test_inverse_transform_round_trip(encoder_cls, kwargs, index_label, index, r
     else:
         assert isinstance(restored, np.ndarray)
         np.testing.assert_array_equal(restored, df.to_numpy())
+
+
+NAN_DECODING_ENCODERS = [
+    encoders.BaseNEncoder,
+    encoders.BinaryEncoder,
+    encoders.GrayEncoder,
+    encoders.OneHotEncoder,
+    encoders.OrdinalEncoder,
+]
+
+
+@pytest.mark.parametrize(
+    'encoder_cls', NAN_DECODING_ENCODERS, ids=[cls.__name__ for cls in NAN_DECODING_ENCODERS]
+)
+def test_inverse_transform_integer_column_with_unknown_returns_nan(encoder_cls):
+    """An unknown integer label decodes to NaN instead of failing the integer cast."""
+    encoder = encoder_cls(cols=['cat'], handle_unknown='return_nan', handle_missing='return_nan')
+    encoder.fit(pd.DataFrame({'cat': [1, 2, 3, 1]}))
+    encoded = encoder.transform(pd.DataFrame({'cat': [2, 5]}))
+
+    with pytest.warns(UserWarning, match='inverse_transform is not supported'):
+        restored = encoder.inverse_transform(encoded)
+
+    assert restored['cat'].iloc[0] == 2
+    assert pd.isna(restored['cat'].iloc[1])
+
+
+@pytest.mark.parametrize(
+    'encoder_cls', NAN_DECODING_ENCODERS, ids=[cls.__name__ for cls in NAN_DECODING_ENCODERS]
+)
+def test_inverse_transform_boolean_column_with_missing_returns_nan(encoder_cls):
+    """A missing boolean label decodes to NaN, not to True."""
+    encoder = encoder_cls(cols=['cat'], handle_unknown='return_nan', handle_missing='return_nan')
+    encoder.fit(pd.DataFrame({'cat': [True, False, True]}))
+    encoded = encoder.transform(pd.DataFrame({'cat': [False, None]}))
+
+    with pytest.warns(UserWarning, match='inverse_transform is not supported'):
+        restored = encoder.inverse_transform(encoded)
+
+    assert restored['cat'].tolist()[0] == False  # noqa: E712
+    assert pd.isna(restored['cat'].iloc[1])
+
+
+def test_inverse_transform_clean_integer_column_keeps_dtype():
+    """Without NaN rows the decoded integer column keeps its fitted dtype."""
+    data = pd.DataFrame({'cat': [1, 2, 3, 1]})
+    encoder = encoders.OrdinalEncoder(cols=['cat']).fit(data)
+    restored = encoder.inverse_transform(encoder.transform(data))
+    pd.testing.assert_frame_equal(data, restored)

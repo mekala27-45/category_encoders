@@ -643,6 +643,19 @@ def normalize_missing(values: pd.Series | pd.Index) -> pd.Series | pd.Index:
     return values
 
 
+def restore_decoded_dtype(decoded: pd.Series, data_type) -> pd.Series:
+    """Cast labels decoded by ``inverse_transform`` back to the fitted column dtype.
+
+    Codes that do not map back to a fitted category (unknown or missing rows)
+    decode to NaN. A NumPy integer or boolean dtype cannot hold NaN: the cast
+    would raise for integers and silently turn NaN into True for booleans.
+    Such a column is returned as decoded, so those rows stay NaN.
+    """
+    if isinstance(data_type, np.dtype) and data_type.kind in 'biu' and decoded.isna().any():
+        return decoded
+    return decoded.astype(data_type)
+
+
 def append_sentinel_row(data: pd.Series | pd.DataFrame, key, value) -> pd.Series | pd.DataFrame:
     """Enlarge a code-indexed mapping with one sentinel row, without lossy index promotion.
 
