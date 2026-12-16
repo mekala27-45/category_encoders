@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``HashingEncoder`` supports the variable-length ``hash_method`` values
+  ``shake_128`` and ``shake_256`` with a 32-byte digest; they passed validation
+  but raised ``TypeError: digest() missing required argument 'length'``.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

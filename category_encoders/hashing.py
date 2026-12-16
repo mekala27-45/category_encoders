@@ -14,6 +14,9 @@ import category_encoders.utils as util
 
 __author__ = 'willmcginnis', 'LiuShulun'
 
+# Digest length in bytes for variable-length methods such as shake_128 and shake_256.
+_XOF_DIGEST_SIZE = 32
+
 
 class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
     """A multivariate hashing implementation with configurable dimensionality/precision.
@@ -43,6 +46,7 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         (otherwise it will be a numpy array).
     hash_method: str
         which hashing method to use. Any method from hashlib works.
+        Variable-length methods such as ``shake_128`` use a 32-byte digest.
     max_process: int
         how many processes to use in transform(). Limited in range(1, 64).
         By default, it uses half of the logical CPUs.
@@ -251,6 +255,8 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
         """
         # Calling getattr outside the loop saves some time in the loop
         hasher_constructor = getattr(hashlib, hash_method, partial(hashlib.new, hash_method))
+        # Variable-length methods (digest_size 0) need an explicit digest length
+        digest_args = (_XOF_DIGEST_SIZE,) if hasher_constructor().digest_size == 0 else ()
         # Same when the call to getattr is implicit
         int_from_bytes = int.from_bytes
         result = np.zeros((np_df.shape[0], N), dtype='int')
@@ -266,7 +272,7 @@ class HashingEncoder( util.UnsupervisedTransformerMixin,util.BaseEncoder):
                     # Building the index that way is about 30% faster than using the
                     # hexdigest.
                     hasher.update(bytes(str(val), 'utf-8'))
-                    column_index = int_from_bytes(hasher.digest(), byteorder='big') % N
+                    column_index = int_from_bytes(hasher.digest(*digest_args), byteorder='big') % N
                     result[i, column_index] += 1
         return result
 

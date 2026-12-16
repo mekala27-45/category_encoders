@@ -45,6 +45,25 @@ def test_available_hash_methods(hash_method, return_df, max_process):
     assert_frame_equal(df, before)
 
 
+@pytest.mark.parametrize('hash_method', ['shake_128', 'shake_256'])
+@pytest.mark.parametrize('max_process', [1, 2])
+def test_variable_length_hash_methods(hash_method, max_process):
+    """Variable-length algorithms hash with a 32-byte digest instead of raising TypeError."""
+    if hash_method not in hashlib.algorithms_available:
+        pytest.skip(f'{hash_method} is unavailable in this Python build')
+    df = pd.DataFrame({'city': ['paris', 'tokyo', 'paris', 'lima', 'oslo'], 'amount': range(5)})
+    expected = np.zeros((len(df), 7), dtype=int)
+    for row, value in enumerate(df['city']):
+        digest = hashlib.new(hash_method, value.encode('utf-8')).hexdigest(32)
+        expected[row, int(digest, 16) % 7] += 1
+    expected = pd.DataFrame(expected, columns=[f'col_{i}' for i in range(7)])
+    expected['amount'] = df['amount']
+    encoder = encoders.HashingEncoder(
+        cols=['city'], n_components=7, hash_method=hash_method, max_process=max_process
+    )
+    assert_frame_equal(encoder.fit_transform(df), expected)
+
+
 class TestHashingEncoder(TestCase):
     """Tests for the HashingEncoder."""
 
