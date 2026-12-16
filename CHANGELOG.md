@@ -1,6 +1,12 @@
 Unreleased
 ==========
 
+* Fix: ``NestedCVWrapper.fit_transform`` with DataFrame output raises
+  ``ValueError`` when a fold produces other features than the full fit, as it
+  already did for NumPy output. With ``drop_invariant=True`` a fold could drop a
+  column that the full fit keeps, so the out-of-fold training data had NaN for
+  that fold's rows, or lacked a column that the transformed test data had.
+
 * Fix: ``BaseNEncoder``, ``BinaryEncoder`` and ``GrayEncoder`` accept
   ``handle_unknown='indicator'`` together with ``handle_missing='return_nan'``.
   ``fit`` raised ``AttributeError: 'numpy.ndarray' object has no attribute

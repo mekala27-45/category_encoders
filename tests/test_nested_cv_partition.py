@@ -150,3 +150,35 @@ def test_array_output_rejects_different_features_of_equal_width():
 
     with pytest.raises(ValueError, match='same features'):
         wrapper.fit_transform(X, [0, 0, 1, 1] * 2)
+
+
+@pytest.mark.parametrize(
+    'b',
+    [
+        # the first fold trains on a constant column that the second fold keeps
+        list('pqpqpppppp'),
+        # every fold trains on a constant column that the full fit keeps
+        list('pppppqqqqq'),
+    ],
+)
+def test_frame_output_rejects_features_that_differ_from_full_fit(b):
+    """A fold that drops a column kept by the full fit must not leave NaN gaps."""
+    X = pd.DataFrame({'a': list('xyxyxyxyxy'), 'b': b})
+    encoder = LeaveOneOutEncoder(drop_invariant=True)
+    wrapper = NestedCVWrapper(encoder, cv=KFold(n_splits=2))
+
+    with pytest.raises(ValueError, match='same features'):
+        wrapper.fit_transform(X, [1, 0] * 5)
+
+
+def test_frame_output_keeps_drop_invariant_when_folds_agree():
+    """Folds that drop the same columns as the full fit still stack."""
+    X = pd.DataFrame({'a': list('xyxyxyxyxy'), 'b': ['p'] * 10})
+    encoder = LeaveOneOutEncoder(drop_invariant=True)
+    wrapper = NestedCVWrapper(encoder, cv=KFold(n_splits=2))
+
+    train_out, test_out = wrapper.fit_transform(X, [1, 0] * 5, X_test=X)
+
+    assert list(train_out.columns) == ['a']
+    assert list(test_out.columns) == ['a']
+    assert not train_out.isna().any().any()
