@@ -52,6 +52,22 @@ class TestMultiClassWrapper(TestCase):
             'The content should be the same regardless whether we pass Numpy or Pandas data type.',
         )
 
+    def test_array_transform_uses_fitted_column_order(self):
+        """Default integer names would silently swap these two features."""
+        x = pd.DataFrame({1: list('aaabbb'), 0: list('abbaba')})
+        y = ['red', 'green', 'red', 'blue', 'green', 'blue']
+        wrapper = PolynomialWrapper(encoders.MEstimateEncoder(cols=[1, 0], m=1)).fit(x, y)
+
+        pd.testing.assert_frame_equal(wrapper.transform(x.to_numpy()), wrapper.transform(x))
+
+    def test_array_transform_with_indexed_target(self):
+        """The fitted names come from the encoder and the row index from the target."""
+        x = pd.DataFrame({'store': list('aaabbb')}, index=[6, 2, 8, 1, 9, 4])
+        y = pd.Series(['red', 'green', 'red', 'blue', 'green', 'blue'], index=x.index)
+        wrapper = PolynomialWrapper(encoders.LeaveOneOutEncoder(cols=['store'])).fit(x, y)
+
+        pd.testing.assert_frame_equal(wrapper.transform(x.to_numpy(), y), wrapper.transform(x, y))
+
     def test_drop_invariant_per_class(self):
         """A column can be predictive for only one of the binary targets."""
         x = pd.DataFrame({'store': ['A'] * 3 + ['B'] * 3, 'amount': range(6)})

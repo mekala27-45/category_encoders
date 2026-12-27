@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``PolynomialWrapper.transform`` now uses the fitted column order for
+  array inputs after a DataFrame fit. Assigning default integer names could
+  silently swap features with integer labels or reject named columns.
+
 * Test: restore ``test_drop_invariant_per_class`` regression coverage for
   ``PolynomialWrapper``, ensuring columns that are invariant for only some of
   the binary targets are dropped per class while unencoded columns and exact

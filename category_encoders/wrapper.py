@@ -119,9 +119,6 @@ class PolynomialWrapper(BaseEstimator, TransformerMixin):
 
     def transform(self, X, y=None):
         """Encode new data."""
-        # unite the input into pandas types
-        X, y = utils.convert_inputs(X, y)
-
         # initialization
         encoded = None
         passthrough = []
@@ -129,6 +126,9 @@ class PolynomialWrapper(BaseEstimator, TransformerMixin):
 
         # transform the features
         if y is not None:
+            # Align y, but leave X positional so each fitted encoder can restore
+            # its own column names and dtypes for array inputs.
+            _, y = utils.convert_inputs(X, y)
             y = self.label_encoder.transform(pd.DataFrame({'target': y}))
         for class_name, feature_encoder in self.feature_encoders.items():
             if y is not None:
