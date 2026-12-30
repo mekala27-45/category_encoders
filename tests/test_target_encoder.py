@@ -248,6 +248,26 @@ class TestTargetEncoder(TestCase):
 
         self.assertEqual(0.6, list(obtained['color'])[0])
 
+    def test_column_name_containing_hier(self):
+        """A column whose name contains 'HIER_' is encoded like any other column."""
+        X = pd.DataFrame(
+            {
+                'CASHIER_ID': ['a', 'a', 'b', 'b', 'c', 'c'],
+                'store': ['x', 'y', 'x', 'y', 'x', 'y'],
+            }
+        )
+        y = pd.Series([1, 1, 0, 0, 1, 0])
+        renamed = X.rename(columns={'CASHIER_ID': 'cashier'})
+
+        enc = encoders.TargetEncoder(min_samples_leaf=1, smoothing=1)
+        obtained = enc.fit_transform(X, y)
+        expected = encoders.TargetEncoder(min_samples_leaf=1, smoothing=1).fit_transform(
+            renamed, y
+        )
+
+        self.assertEqual(['CASHIER_ID', 'store'], list(obtained.columns))
+        np.testing.assert_allclose(obtained.to_numpy(), expected.to_numpy())
+
     def test_hierarchical_smoothing(self):
         """Test that encoder works with a hierarchical mapping."""
         enc = encoders.TargetEncoder(

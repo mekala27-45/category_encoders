@@ -1,6 +1,10 @@
 Unreleased
 ==========
 
+* Fix: ``TargetEncoder`` no longer raises ``KeyError`` in ``fit`` when the name of
+  an encoded column contains ``HIER_``, for example ``CASHIER_ID``. Such columns
+  were skipped as if they were hierarchy levels, so they had no mapping.
+
 * Fix: ``GLMMEncoder`` no longer raises ``ValueError: Cannot predict random effects
   from singular covariance structure`` for a regression target when the categories of
   a column do not differ more than expected by chance. The column now encodes to 0.

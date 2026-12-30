@@ -291,45 +291,44 @@ class TargetEncoder( util.SupervisedTransformerMixin,util.BaseEncoder):
 
         for switch in self.ordinal_encoder.category_mapping:
             col = switch.get('col')
-            if 'HIER_' not in str(col):
-                values = switch.get('mapping')
+            values = switch.get('mapping')
 
-                scalar = prior
-                if (isinstance(self.hierarchy, dict) and col in self.hierarchy) or (
-                    isinstance(self.hierarchy, pd.DataFrame)
-                ):
-                    # Compare partitions, not ordinal labels: ordered categoricals can
-                    # number the same groups differently. Skip aliases before mapping
-                    # priors so each parent is keyed by its next informative child.
-                    leaf_codes, _ = pd.factorize(X[col])
-                    levels = []
-                    for i in range(1, self.hierarchy_depth[col] + 1):
-                        level = f'HIER_{col}_{i}'
-                        codes, groups = pd.factorize(X[level])
-                        if len(groups) > 1 and not np.array_equal(codes, leaf_codes):
-                            levels.append(level)
+            scalar = prior
+            if (isinstance(self.hierarchy, dict) and col in self.hierarchy) or (
+                isinstance(self.hierarchy, pd.DataFrame)
+            ):
+                # Compare partitions, not ordinal labels: ordered categoricals can
+                # number the same groups differently. Skip aliases before mapping
+                # priors so each parent is keyed by its next informative child.
+                leaf_codes, _ = pd.factorize(X[col])
+                levels = []
+                for i in range(1, self.hierarchy_depth[col] + 1):
+                    level = f'HIER_{col}_{i}'
+                    codes, groups = pd.factorize(X[level])
+                    if len(groups) > 1 and not np.array_equal(codes, leaf_codes):
+                        levels.append(level)
 
-                    for col_hier, child in pairwise([*levels, col]):
-                        stats_hier = y.groupby(X[col_hier]).agg(['count', 'mean'])
-                        smoove_hier = self._weighting(stats_hier['count'])
-                        scalar_hier = (
-                            scalar * (1 - smoove_hier) + stats_hier['mean'] * smoove_hier
-                        )
-                        # key the parent prior by child ordinal code (codes need not follow
-                        # row order); a child seen under several parents in a columnwise
-                        # hierarchy gets the mean prior over its rows
-                        scalar = X[col_hier].map(scalar_hier).groupby(X[child]).mean()
+                for col_hier, child in pairwise([*levels, col]):
+                    stats_hier = y.groupby(X[col_hier]).agg(['count', 'mean'])
+                    smoove_hier = self._weighting(stats_hier['count'])
+                    scalar_hier = (
+                        scalar * (1 - smoove_hier) + stats_hier['mean'] * smoove_hier
+                    )
+                    # key the parent prior by child ordinal code (codes need not follow
+                    # row order); a child seen under several parents in a columnwise
+                    # hierarchy gets the mean prior over its rows
+                    scalar = X[col_hier].map(scalar_hier).groupby(X[child]).mean()
 
-                stats = y.groupby(X[col]).agg(['count', 'mean'])
-                smoove = self._weighting(stats['count'])
+            stats = y.groupby(X[col]).agg(['count', 'mean'])
+            smoove = self._weighting(stats['count'])
 
-                smoothing = scalar * (1 - smoove) + stats['mean'] * smoove
+            smoothing = scalar * (1 - smoove) + stats['mean'] * smoove
 
-                smoothing = util.finalize_encoding_mapping(
-                    smoothing, values, self.handle_unknown, self.handle_missing, prior
-                )
+            smoothing = util.finalize_encoding_mapping(
+                smoothing, values, self.handle_unknown, self.handle_missing, prior
+            )
 
-                mapping[col] = smoothing
+            mapping[col] = smoothing
 
         return mapping
 
